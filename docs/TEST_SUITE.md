@@ -155,3 +155,16 @@ started at its start while that reader is alive and the main reader's after; (3)
 sentence-placed, for reference. Comparisons: (a) 3 against 1, (b) 2 against 1; secondary 4 against 1. Chosen on the
 tuning streams (news seeds 0 and 2, WikiSection seed 0), where (3) was best on all three (`experiments/confirm_fresh.py`;
 a second session fixes its analysis script before the run).
+Its analysis, fixed by the second session before any record was read (`/tmp/hos-stats/k5_confirm_fresh.py`, sha256
+starting 89b6b2c1200ddae6; scratch, not in the repo): four two-sided tests, Holm-corrected at 5%: per set, token accuracy
+of 3 against 1 and of 2 against 1, sign-flip on per-document differences, 95% intervals by resampling documents; a set is
+analysed only with all its documents (12 news, 40 PubMed). Guards with a tolerance of m = max(1, round(0.05 x true
+switches in the set)), 2 on news and 7 on PubMed: G1, the variant places at least decode 1's count minus m true
+switches within 16 tokens; G2, it has at most decode 1's count plus m false switches. A variant is an improvement on a
+set only if its accuracy test is established and both guards hold, a trade otherwise; the zero-tolerance guards of the
+sentence confirmation are reported beside them. Pre-stated reading, outside the family: decode 4 is already confirmed
+against decode 1, so (a) alone cannot show that the fresh readers add anything; "the fresh readers add to the confirmed
+decode" is supported on a set only when the by-document interval of 3 minus 4 lies above zero. News and PubMed results
+are not pooled: on PubMed's one-sentence segments decode 2 is close to classifying sentences from the last 1-3 sentences.
+Secondary: 4 against 1, by gold segment, placed and false-switch tests, the share of gold segments whose majority label
+is right.
