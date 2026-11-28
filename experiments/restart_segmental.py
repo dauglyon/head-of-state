@@ -39,7 +39,6 @@ def run(name, seed):
     import torch
     from transformers import AutoModelForCausalLM
     from head_of_state.h2o import H2OReader
-    from head_of_state.harness import tokens_and_gold
     tok = jd.tokenizer()
     model = AutoModelForCausalLM.from_pretrained(os.environ.get("H2O_LIGHTNING_PATH", "h2oai/h2o-lightning-4b"),
                                                  dtype=torch.bfloat16, device_map="cuda")
@@ -52,28 +51,35 @@ def run(name, seed):
         for s in jd.streams_for(name, tok, seed):
             if s["id"] in done:
                 continue
-            ids, gold = tokens_and_gold(tok, s["text"], s["spans"])
-            allow = sentence_starts(tok, ids)
-            main.reset()
-            live = []                                   # (start, reader), oldest first
-            main_rows, fresh = [], {}
-            t0 = time.time()
-            for t, x in enumerate(ids):
-                if allow[t] and t > 0:                  # a new sentence starts: start a fresh reader here
-                    rd = pool_[0] if len(live) < B else live.pop(0)[1]
-                    if len(live) < B:
-                        pool_.append(pool_.pop(0))
-                    rd.reset()
-                    live.append((t, rd)); fresh[t] = []
-                main_rows.append(main.push_tokens([x])[0].detail)
-                for st, rd in live:
-                    fresh[st].append(rd.push_tokens([x])[0].detail[0])
-            out.write(json.dumps({"id": s["id"], "n_tokens": len(ids), "gold": gold, "shifts": [0], "stride": 1,
-                                  "positions": list(range(1, len(ids) + 1)), "shift_logp": main_rows,
-                                  "sentence_starts": [int(t) for t in np.flatnonzero(allow)],
-                                  "fresh": {str(k): v for k, v in fresh.items()}, "B": B,
-                                  "seconds": time.time() - t0}) + "\n"); out.flush()
-            print(f"{s['id']}: {len(ids)} tokens, {1000 * (time.time() - t0) / len(ids):.0f} ms/token", flush=True)
+            rec = read_fresh(main, pool_, tok, s)
+            out.write(json.dumps(rec) + "\n"); out.flush()
+            print(f"{s['id']}: {rec['n_tokens']} tokens, {1000 * rec['seconds'] / rec['n_tokens']:.0f} ms/token", flush=True)
+
+
+def read_fresh(main, pool_, tok, s):
+    """One stream: the main reader's readings at every token, and those of fresh readers started at each of the last B
+    sentence starts (pool_ holds B readers, reused oldest first). A run_stream-format record plus "fresh"."""
+    from head_of_state.harness import tokens_and_gold
+    ids, gold = tokens_and_gold(tok, s["text"], s["spans"])
+    allow = sentence_starts(tok, ids)
+    main.reset()
+    live = []                                   # (start, reader), oldest first
+    main_rows, fresh = [], {}
+    t0 = time.time()
+    for t, x in enumerate(ids):
+        if allow[t] and t > 0:                  # a new sentence starts: start a fresh reader here
+            rd = pool_[0] if len(live) < B else live.pop(0)[1]
+            if len(live) < B:
+                pool_.append(pool_.pop(0))
+            rd.reset()
+            live.append((t, rd)); fresh[t] = []
+        main_rows.append(main.push_tokens([x])[0].detail)
+        for st, rd in live:
+            fresh[st].append(rd.push_tokens([x])[0].detail[0])
+    return {"id": s["id"], "n_tokens": len(ids), "gold": gold, "shifts": [0], "stride": 1,
+            "positions": list(range(1, len(ids) + 1)), "shift_logp": main_rows,
+            "sentence_starts": [int(t) for t in np.flatnonzero(allow)],
+            "fresh": {str(k): v for k, v in fresh.items()}, "B": B, "seconds": time.time() - t0}
 
 
 def decode(rec, L, K):

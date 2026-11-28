@@ -143,3 +143,15 @@ documents. Pre-stated guards read with each: the variant places at least as many
 decode 1 (G1) and has no more false switches per 1,000 tokens (G2); a variant is an improvement on a set only if its
 accuracy test is established and both guards hold, and a trade otherwise. Secondary: 4 against 1, by gold segment,
 placed and false-switch tests, predicted switch counts.
+
+Fresh readers at sentence starts, confirmation (declared 2026-11-28, before any of these documents was read): 12 news
+streams of about 1,000 tokens built with seed 5 from AG News test articles in none of the seed-0, 2, 3 and 4 streams
+(13,896 tokens, 38 switches), and PubMed test abstracts 141-180 (seed-0 order; 1-140 used before; 17,274 tokens, 134
+switches). H2O-Lightning-4B, frozen settings. Readouts: the question readout over the whole stream (main reader); fresh
+question readers started at each of the last 3 sentence starts with nothing before them; the current-sentence readout of
+`confirm_sentence.py`. Decodes: (1) Viterbi with the declared length (news 270, PubMed 30) on the main reader; (2)
+Viterbi over (segment start, state), a switch only at a sentence start, a segment's emission the reading of the reader
+started at its start while that reader is alive and the main reader's after; (3) (2) then sentence-placed; (4) (1) then
+sentence-placed, for reference. Comparisons: (a) 3 against 1, (b) 2 against 1; secondary 4 against 1. Chosen on the
+tuning streams (news seeds 0 and 2, WikiSection seed 0), where (3) was best on all three (`experiments/confirm_fresh.py`;
+a second session fixes its analysis script before the run).
