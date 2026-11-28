@@ -1309,3 +1309,6 @@ given in this repository's layout and reproduce from the same code.
 - Stacked with sentence-placed switches (one-off script, the functions of `confirm_sentence.py` on the decoded
   labels), seed-0 news: main 0.865 · 15/21 · 3.1; main + sentence-placed 0.895 · 16/21 · 2.9; fresh readers 0.899 ·
   16/21 · 2.4; fresh readers + sentence-placed 0.919 · 16/21 · 2.1.
+- Seed-2 news streams (`... run --list ag_news --seed 2`): main 0.874 · 10/18 · 2.4; main + sentence-placed 0.886 ·
+  12/18 · 2.1; fresh readers 0.928 · 13/18 · 2.8; fresh readers + sentence-placed 0.936 · 13/18 · 1.9. The two together
+  are best on both seeds (+5.4 and +6.2 points over the main reader); both seeds are tuning streams.

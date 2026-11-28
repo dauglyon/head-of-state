@@ -139,6 +139,8 @@ def report():
           "(tokens, live output).\n")
     print("| Streams | main reader alone (Viterbi) | with fresh readers at the last 3 sentence starts |\n|---|---|---|")
     for f in sorted(OUT.glob("*.jsonl")):
+        if f.stat().st_size == 0:
+            continue
         name = f.stem.rsplit("_seed", 1)[0]
         L, K = jd.DECLARED[name], len(jd.LISTS[name])
         a, b = [], []; tokens = 0
