@@ -1281,3 +1281,13 @@ given in this repository's layout and reproduce from the same code.
   change confirmed on unread documents: +2.1 points of token accuracy on news and +1.4 on PubMed, false switches not
   raised, switches placed essentially unchanged (+2 of 43, -2 of 128). It costs one more readout per token (the
   current-sentence question).
+
+**2026-11-28 · Two-way reading: checked, then dropped**
+- `uv run python -I experiments/two_way.py probe` (transformers, an all-zero mask on the 8 full-attention layers of 32,
+  the Gated DeltaNet layers causal) reproduced the card's recorded two-way probe answers to within 0.009 (tolerance
+  0.05; one-way differs by 0.100). The probe helpers are copied into the repo; no code from the model checkout runs.
+- Two-way readings differ from one-way by up to 1.1 nats per reading. A run on the tuning documents was started and
+  stopped before any document finished.
+- Dropped (owner's decision): in two-way mode every stream token attends to the question, so nothing above the first
+  full-attention layer (layer 3) can be cached between readings, and a reading at every token becomes a full pass over
+  the record each time.
