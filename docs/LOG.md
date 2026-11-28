@@ -1322,3 +1322,9 @@ given in this repository's layout and reproduce from the same code.
   layers only) is bounded by the attention-windowed row even with the cut placed exactly at the switch, which these
   cuts are; it cannot reach the fresh readers, which read each new sentence with nothing before it in any layer, and it
   saves no compute over them, since the DeltaNet layers would still have to be run per reader. Not built.
+- A moving window by rebuilding (`experiments/staggered_window.py`, seed-0 news, results/staggered_window.md): the
+  question readout's cache rebuilt from the last W tokens whenever it holds 2W, so nothing older than 2W is read.
+  Full history 0.865 · 15/21 · 3.1; W = 270 (the declared length) 0.856 · 14/21 · 4.0; W = 540 0.837 · 16/21 · 3.9.
+  Worse at both sizes, with more false switches: each rebuild starts the reader over in the middle of a segment, and
+  those restarts make up the extra switches. 102 ms per token against about 40 for the plain reader. Not pursued; a
+  restart helps only where a segment begins, which is what the fresh readers at sentence starts do.
