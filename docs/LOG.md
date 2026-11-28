@@ -1326,5 +1326,5 @@ given in this repository's layout and reproduce from the same code.
   question readout's cache rebuilt from the last W tokens whenever it holds 2W, so nothing older than 2W is read.
   Full history 0.865 · 15/21 · 3.1; W = 270 (the declared length) 0.856 · 14/21 · 4.0; W = 540 0.837 · 16/21 · 3.9.
   Worse at both sizes, with more false switches. The false switches are not concentrated after rebuilds (W = 270: 10
-  within W/2 after one, 15 elsewhere, about the share of tokens there), so the loss is from reading less of the
-  current segment, not from the rebuild itself. 102 ms per token against about 40 for the plain reader. Not pursued.
+  within W/2 after one, 15 elsewhere, about the share of tokens there)); the cause of the loss is not
+  established. 102 ms per token against about 40 for the plain reader. Not pursued.
