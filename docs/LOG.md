@@ -1306,3 +1306,6 @@ given in this repository's layout and reproduce from the same code.
   15/21 · 3.1 · 33; with fresh readers 0.899 · 16/21 · 2.4 · 29. 390 ms per token (four readers), against about 100.
 - Conclusion: removing the earlier text's hold on the readings near a segment's start, in the stream, gains on all four
   measures on the tuning streams, about as much as sentence-placed switches (0.895 there). More tuning streams next.
+- Stacked with sentence-placed switches (one-off script, the functions of `confirm_sentence.py` on the decoded
+  labels), seed-0 news: main 0.865 · 15/21 · 3.1; main + sentence-placed 0.895 · 16/21 · 2.9; fresh readers 0.899 ·
+  16/21 · 2.4; fresh readers + sentence-placed 0.919 · 16/21 · 2.1.
