@@ -1332,3 +1332,14 @@ given in this repository's layout and reproduce from the same code.
   main 0.683 · 4/8 · 4.8; main + sentence-placed 0.690 · 5/8 · 4.5; fresh readers 0.718 · 4/8 · 3.7; fresh readers +
   sentence-placed 0.725 · 6/8 · 3.4. The combination is best on all three tuning runs (news seeds 0 and 2, wikisection
   seed 0): +5.4, +6.2 and +4.2 points over the main reader, with fewer false switches on each.
+- Fresh-reader confirmation, news half (`experiments/confirm_fresh.py`, 12 unread seed-5 streams, 13,896 tokens, 38
+  switches; analysis fixed beforehand, k5, results/confirm_fresh.md). (1) main reader 0.848 · 25/38 · 2.7; (2) fresh
+  readers 0.884 · 27/38 · 3.7; (3) fresh + sentence-placed 0.904 · 29/38 · 2.4; (4) main + sentence-placed 0.865 ·
+  29/38 · 2.4. (a) 3 against 1: +0.055, by-document interval [+0.028, +0.085], sign-flip p 0.0024, below 0.05/4 so
+  established under the four-test Holm family whatever PubMed gives; both guards hold, also at zero tolerance:
+  improvement, the size of the tuning gains (+0.054, +0.062). (b) 2 against 1: +0.035 [+0.000, +0.069], p 0.089, not
+  established; false switches 37 -> 51, guard G2 fails: the fresh readers alone over-switch, and the placing step brings
+  predicted switches back from 78 to 63. Reading 3 against 4 (do the fresh readers add to the confirmed placing): +0.039
+  [+0.006, +0.072], p 0.058; the interval lies above zero, so supported by the rule fixed beforehand, narrowly. The gain
+  over (4) is in tokens labelled right (gold segments with the right majority label 44 -> 47 of 50), not in boundaries
+  (placed 29 and 29). Secondary, 4 against 1: +0.017, p 0.0073, a second unread set on which sentence-placing helps.
