@@ -124,9 +124,8 @@ def report():
 
 
 # The card's three two-way probes and the prompt pieces they need, copied from the model checkout's
-# h2o_lightning_shim.py (TWO_WAY_PROBES, render_state, options_of, user_turn, render_chat) so that no code is imported
-# from the downloaded checkout; only its label-row reader is loaded, by path (pooled_readout.py: standard library and
-# numpy only).
+# h2o_lightning_shim.py (TWO_WAY_PROBES, render_state, options_of, user_turn, render_chat), so that no code from the
+# downloaded checkout runs; the label-row file is read as data (its JSON header's "groups": label -> token ids).
 TWO_WAY_PROBES = [
     {"state": {"ticket": "Checkout returns HTTP 500 for every customer since 09:12.", "plan": "enterprise"},
      "questions": {"outage": {"type": "noul", "instructions": "Is this a full outage?", "criteria": {"true": "yes", "false": "no"}},
@@ -169,16 +168,17 @@ def _prompt(cfg, probe, q, labels):
 
 def probe():
     """The card's three two-way probes, one-way and two-way, against the release's recorded two-way answers."""
-    import importlib.util
+    import struct
     import torch
     from transformers import AutoModelForCausalLM, AutoTokenizer
     D = Path(os.environ["H2O_LIGHTNING_PATH"])
-    spec = importlib.util.spec_from_file_location("lightning_label_rows", D / "pooled_readout.py")
-    pr = importlib.util.module_from_spec(spec); spec.loader.exec_module(pr)
     cfg = json.load((D / "serve_config.json").open())
+    with (D / cfg["two_way"]["label_rows"]).open("rb") as fh:       # 8-byte little-endian length, then a JSON header
+        (n,) = struct.unpack("<Q", fh.read(8))
+        header = json.loads(fh.read(n).decode("utf-8"))
+    groups = {str(l): [int(i) for i in g] for l, g in json.loads(header["__metadata__"]["groups"])}
     tok = AutoTokenizer.from_pretrained(D / "tokenizer")
     model = AutoModelForCausalLM.from_pretrained(D, dtype=torch.bfloat16, device_map="cuda").eval()
-    rows = pr.read_label_rows(str(D / cfg["two_way"]["label_rows"]))
     labels = [str(l) for l in cfg["labels"]]
     worst = {True: 0.0, False: 0.0}
     for k, (pb, ref) in enumerate(zip(TWO_WAY_PROBES, cfg["two_way"]["probe_reference"])):
@@ -193,7 +193,7 @@ def probe():
                 else:
                     with torch.no_grad():
                         lg = model(input_ids=torch.tensor([ids], device="cuda"), logits_to_keep=1).logits[0, -1].float()
-                g = torch.tensor([float(torch.logsumexp(lg[rows.group_for(l)], 0)) for l in labs])
+                g = torch.tensor([float(torch.logsumexp(lg[groups[l]], 0)) for l in labs])
                 p = torch.softmax(g, 0).numpy()
                 r = np.array([ref[qid][n] for n in names])
                 worst[tw] = max(worst[tw], float(np.abs(p - r).max()))
