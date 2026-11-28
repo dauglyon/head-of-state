@@ -1312,3 +1312,13 @@ given in this repository's layout and reproduce from the same code.
 - Seed-2 news streams (`... run --list ag_news --seed 2`): main 0.874 · 10/18 · 2.4; main + sentence-placed 0.886 ·
   12/18 · 2.1; fresh readers 0.928 · 13/18 · 2.8; fresh readers + sentence-placed 0.936 · 13/18 · 1.9. The two together
   are best on both seeds (+5.4 and +6.2 points over the main reader); both seeds are tuning streams.
+- Which layers hold the readout back after a switch (`experiments/holdback_layers.py`, seed-0 news, all 21 true
+  switches, results/holdback_layers.md). Mean probability of the new state k tokens into the new segment: in stream
+  0.46 / 0.56 / 0.61 / 0.66 at k = 8 / 16 / 32 / 64; the new segment read alone 0.76 / 0.82 / 0.82 / 0.80; the 8
+  attention layers blind to the text before the switch 0.61 / 0.67 / 0.79 / 0.74; the 24 DeltaNet layers blind to it
+  (inputs zeroed; approximate) 0.70 / 0.75 / 0.79 / 0.77. Both kinds of layer carry the hold-back and the DeltaNet
+  layers carry more of it: at k = 8, cutting the attention layers recovers half of the gap to reading alone, cutting
+  the DeltaNet layers four-fifths. Consequence: a StreamingLLM-style cache (sinks plus a rolling window on the attention
+  layers only) is bounded by the attention-windowed row even with the cut placed exactly at the switch, which these
+  cuts are; it cannot reach the fresh readers, which read each new sentence with nothing before it in any layer, and it
+  saves no compute over them, since the DeltaNet layers would still have to be run per reader. Not built.
