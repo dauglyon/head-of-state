@@ -123,49 +123,84 @@ def report():
         print(f"| {s} | {len(rs)} | {cell(a)} | {cell(b)} |")
 
 
+# The card's three two-way probes and the prompt pieces they need, copied from the model checkout's
+# h2o_lightning_shim.py (TWO_WAY_PROBES, render_state, options_of, user_turn, render_chat) so that no code is imported
+# from the downloaded checkout; only its label-row reader is loaded, by path (pooled_readout.py: standard library and
+# numpy only).
+TWO_WAY_PROBES = [
+    {"state": {"ticket": "Checkout returns HTTP 500 for every customer since 09:12.", "plan": "enterprise"},
+     "questions": {"outage": {"type": "noul", "instructions": "Is this a full outage?", "criteria": {"true": "yes", "false": "no"}},
+                   "team": {"type": "choice", "instructions": "Which team should take it?",
+                            "criteria": {"payments": "Payments", "web": "Web frontend", "support": "Customer support"}}}},
+    {"state": "The parcel left the depot on Monday, was scanned in Lyon on Tuesday and has not moved since.",
+     "questions": {"lost": {"type": "noul", "instructions": "Should the parcel be declared lost?",
+                            "criteria": {"true": "yes", "false": "no"}},
+                   "next": {"type": "choice", "instructions": "What should happen next?",
+                            "criteria": {"wait": "Wait two more days", "trace": "Open a trace with the carrier",
+                                         "refund": "Refund the customer now"}}}},
+    {"state": {"review": "Battery lasts two days, screen is dim outdoors, support replaced it once without fuss.", "stars": 3},
+     "questions": {"tone": {"type": "score", "instructions": "How positive is the review?", "criteria": ["Negative", "Mixed", "Positive"]},
+                   "issue": {"type": "choice", "instructions": "What is the main complaint?",
+                             "criteria": {"battery": "Battery", "screen": "Screen", "support": "Support", "none": "No complaint"}}}},
+]
+CHATML = {"system": "<|im_start|>system\n{content}<|im_end|>\n", "user": "<|im_start|>user\n{content}<|im_end|>\n",
+          "generation": "<|im_start|>assistant\n<think>\n\n</think>\n\n"}
+
+
+def _options(q):
+    c = q.get("criteria")
+    if q["type"] == "noul":
+        return ["true", "false"], [c["true"], c["false"]]
+    if q["type"] == "score":
+        return [str(i) for i in range(len(c))], list(c)
+    return list(c), [c[n] for n in c]
+
+
+def _prompt(cfg, probe, q, labels):
+    st = probe["state"]
+    state = st if isinstance(st, str) else json.dumps(st, ensure_ascii=False, separators=(",", ":"))
+    names, descs = _options(q)
+    body = "\n".join(f"{l}) {n}: {d}" for l, n, d in zip(labels, names, descs))
+    user = f"record: {state}\nquestion: {q['instructions']}\noptions:\n{body}"
+    p = cfg["prompt"]
+    return (CHATML["system"].replace("{content}", p["system"].strip()) + CHATML["user"].replace("{content}", user.strip())
+            + CHATML["generation"] + p["prefill"]), names
+
+
 def probe():
     """The card's three two-way probes, one-way and two-way, against the release's recorded two-way answers."""
+    import importlib.util
     import torch
     from transformers import AutoModelForCausalLM, AutoTokenizer
-    D = os.environ["H2O_LIGHTNING_PATH"]
-    sys.path.insert(0, D)
-    import h2o_lightning_shim as shim, pooled_readout as pr
-    cfg = json.load(open(os.path.join(D, "serve_config.json")))
-    tok = AutoTokenizer.from_pretrained(os.path.join(D, "tokenizer"))
+    D = Path(os.environ["H2O_LIGHTNING_PATH"])
+    spec = importlib.util.spec_from_file_location("lightning_label_rows", D / "pooled_readout.py")
+    pr = importlib.util.module_from_spec(spec); spec.loader.exec_module(pr)
+    cfg = json.load((D / "serve_config.json").open())
+    tok = AutoTokenizer.from_pretrained(D / "tokenizer")
     model = AutoModelForCausalLM.from_pretrained(D, dtype=torch.bfloat16, device_map="cuda").eval()
-    rows = pr.read_label_rows(os.path.join(D, cfg["two_way"]["label_rows"]))
+    rows = pr.read_label_rows(str(D / cfg["two_way"]["label_rows"]))
     labels = [str(l) for l in cfg["labels"]]
-    system, prefill = cfg["prompt"]["system"], cfg["prompt"]["prefill"]
-    
-    def last_logits(ids, two_way):
-        x = torch.tensor([ids], device="cuda")
-        with torch.no_grad():
-            if two_way:
-                T = len(ids)
-                mask = {"full_attention": torch.zeros(1, 1, T, T, dtype=torch.bfloat16, device="cuda"), "linear_attention": None}
-                out = model(input_ids=x, attention_mask=mask)
-            else:
-                out = model(input_ids=x)
-        return out.logits[0, -1].float()
-    
     worst = {True: 0.0, False: 0.0}
-    for k, (probe, ref) in enumerate(zip(shim.TWO_WAY_PROBES, cfg["two_way"]["probe_reference"])):
-        state = shim.render_state(probe["state"], cfg["prompt"].get("state_compact", True))
-        for qid, q in probe["questions"].items():
-            names, descs = shim.options_of(q, len(labels))
+    for k, (pb, ref) in enumerate(zip(TWO_WAY_PROBES, cfg["two_way"]["probe_reference"])):
+        for qid, q in pb["questions"].items():
+            names = _options(q)[0]
             labs = labels[:len(names)]
-            user = shim.user_turn(state, shim.render_instr(q["instructions"]), names, descs, labs, cfg["prompt"].get("layout", "plain"))
-            text = shim.render_chat(system, user, prefill, cfg["prompt"].get("chat_template", True))
+            text, names = _prompt(cfg, pb, q, labs)
             ids = tok(text, add_special_tokens=False)["input_ids"]
             for tw in (False, True):
-                lg = last_logits(ids, tw)
+                if tw:
+                    lg = two_way_logits(model, ids)
+                else:
+                    with torch.no_grad():
+                        lg = model(input_ids=torch.tensor([ids], device="cuda"), logits_to_keep=1).logits[0, -1].float()
                 g = torch.tensor([float(torch.logsumexp(lg[rows.group_for(l)], 0)) for l in labs])
                 p = torch.softmax(g, 0).numpy()
                 r = np.array([ref[qid][n] for n in names])
                 worst[tw] = max(worst[tw], float(np.abs(p - r).max()))
-                print(f"probe {k} {qid:7s} {'two-way' if tw else 'one-way'}: " + " ".join(f"{n}={v:.3f}" for n, v in zip(names, p)) + "   reference two-way: " + " ".join(f"{n}={v:.3f}" for n, v in zip(names, r)))
-    print(f"max |p - reference| one-way {worst[False]:.3f}, two-way {worst[True]:.3f} (card tolerance {cfg['two_way']['probe_tolerance']})")
-    
+                print(f"probe {k} {qid:7s} {'two-way' if tw else 'one-way'}: " + " ".join(f"{n}={v:.3f}" for n, v in zip(names, p))
+                      + "   reference two-way: " + " ".join(f"{n}={v:.3f}" for n, v in zip(names, r)))
+    print(f"max |p - reference| one-way {worst[False]:.3f}, two-way {worst[True]:.3f} "
+          f"(card tolerance {cfg['two_way']['probe_tolerance']})")
 
 
 if __name__ == "__main__":
