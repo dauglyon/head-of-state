@@ -1291,3 +1291,18 @@ given in this repository's layout and reproduce from the same code.
 - Dropped (owner's decision): in two-way mode every stream token attends to the question, so nothing above the first
   full-attention layer (layer 3) can be cached between readings, and a reading at every token becomes a full pass over
   the record each time.
+
+**2026-11-28 · Fresh question readers at recent sentence starts, in the stream (tuning)**
+- Commands: `H2O_LIGHTNING_PATH=<checkout> uv run python -I experiments/restart_segmental.py run --list ag_news --seed
+  0`, then `... report` → `results/restart_segmental.md`. A version that re-read candidate spans offline was replaced:
+  the tool reads the stream once, in order, with a label for every token.
+- Method: beside the main question reader, up to 3 fresh readers, each started at one of the last 3 sentence starts
+  with nothing before it, each fed every token once with its own cache and read at every token. Decoder states (segment
+  start s, state k); emission = the reading of the reader started at s while it lives, the main reader's after; a switch
+  only at a sentence start, into the reader starting there; Viterbi for settled labels, the max-product forward pass
+  for the live output. Checked on a constructed case: a switch the main reader saw 15 tokens late is settled at the true
+  sentence start.
+- Seed-0 news streams, token accuracy · placed within 16 · false per 1,000 · time to notice: main reader alone 0.865 ·
+  15/21 · 3.1 · 33; with fresh readers 0.899 · 16/21 · 2.4 · 29. 390 ms per token (four readers), against about 100.
+- Conclusion: removing the earlier text's hold on the readings near a segment's start, in the stream, gains on all four
+  measures on the tuning streams, about as much as sentence-placed switches (0.895 there). More tuning streams next.
