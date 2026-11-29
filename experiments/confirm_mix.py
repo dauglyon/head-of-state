@@ -113,6 +113,11 @@ def run(name):
                              option_names=[f"s{i + 1}" for i in range(len(states))])
     OUT.mkdir(parents=True, exist_ok=True)
     ff, fs = OUT / f"{name}_fresh.jsonl", OUT / f"{name}_sentence.jsonl"
+    for f in (ff, fs):                     # a run stopped mid-write leaves a partial last line: drop it
+        if f.exists():
+            lines = f.read_text().splitlines(keepends=True)
+            if lines and not lines[-1].endswith("\n"):
+                f.write_text("".join(lines[:-1]))
     done_f = {json.loads(l)["id"] for l in ff.open()} if ff.exists() else set()
     done_s = {json.loads(l)["id"] for l in fs.open()} if fs.exists() else set()
     with ff.open("a") as out_f, fs.open("a") as out_s:
