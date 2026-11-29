@@ -1404,3 +1404,21 @@ given in this repository's layout and reproduce from the same code.
   Disease sections: +0.003 / +0.032, +0.010 / +0.083, +0.004 / +0.034.
 - Branch reader on the disease sections (seed 0, 363 ms per token with 10 states): 0.554 · 2/8 · 1.2 against the
   question readout's 0.683 · 4/8 · 4.8, evidence +0.041 nats per token; as on news, too weak alone to place switches.
+- The new default of the command-line tool (the question readout, each settled switch moved earlier by the
+  current-sentence reading; `src/head_of_state/refine.py`) on the demo call: all five phases found, settled token
+  accuracy 0.910 (live 0.841), against 0.682 for the reply-slot readout it ran before.
+- Branch-reader precision: the plain reader alone, streamed against one full pass, differs by up to 0.283 nats per
+  token (mean 0.039 over 120 tokens); the branches by 0.197 (mean 0.036). The difference is bfloat16 arithmetic on
+  the two paths (one token at a time against a whole sequence), not the branch copying.
+- Feeding the decoder's states back (`boundary_statement.py only-new`, results/boundary_statement_feedback.md, seed-0
+  tuning): earlier stretches labelled with random states give +0.031 / +0.078 on news (whole segment / first 32
+  tokens), about the unlabelled +0.030 / +0.056; labelled with the states decode 4 settled on, +0.050 / +0.143, level
+  with the true states' +0.052 / +0.129. Disease sections: random +0.018 / +0.079, decoded +0.015 / +0.099, true +0.023
+  / +0.093, unlabelled +0.013 / +0.085. Wrong labels do not harm and the decoder's own labels do as well as the true
+  ones, so one fed-back history is enough here; per-path histories (per-survivor processing) are not needed. Next for
+  the designed emission: the branch reader with statements of the live decoder's state written into the stream.
+- Context gain (`experiments/context_gain.py`, seed 0, results/context_gain.md): how much the earlier stream helps
+  predict the next 32 tokens. Low gain marks document starts better than state switches (AUC 0.72 / 0.80 / 0.75 for a
+  document start on news / disease sections / reviews, 0.70 / 0.84 / 0.71 for a switch); taken at the live decision's
+  rate, its lowest-gain points fall near a document start 0.88 / 0.30 / 0.41 of the time and near a true switch 0.12
+  / 0.11 / 0.05. It tells whether the earlier text is another document, not whether the state changed.
