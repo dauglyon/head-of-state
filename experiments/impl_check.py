@@ -38,8 +38,16 @@ def main():
     for name, docs in chosen(tok).items():
         states, _ = cm.documents(name, tok)
         main_, pool_, sent = br.readers(model, tok, states, cm.unit(name))
-        with (OUT / f"{name}_fresh.jsonl").open("w") as ff, (OUT / f"{name}_sentence.jsonl").open("w") as fs:
+        pf, ps = OUT / f"{name}_fresh.jsonl", OUT / f"{name}_sentence.jsonl"
+        done = ({json.loads(l)["id"] for l in pf.open()} & {json.loads(l)["id"] for l in ps.open()}
+                if pf.exists() and ps.exists() else set())
+        for f in (pf, ps):                 # keep only documents with both records, then resume after them
+            if f.exists():
+                f.write_text("".join(l for l in f.open() if json.loads(l)["id"] in done))
+        with pf.open("a") as ff, ps.open("a") as fs:
             for d in docs:
+                if d["id"] in done:
+                    continue
                 frec, srec = br.read_document(model, tok, main_, pool_, sent, d)
                 ff.write(json.dumps(dict(frec, set=name)) + "\n"); fs.write(json.dumps(dict(srec, set=name)) + "\n")
                 ff.flush(); fs.flush()
