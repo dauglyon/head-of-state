@@ -1327,7 +1327,7 @@ given in this repository's layout and reproduce from the same code.
   Full history 0.865 · 15/21 · 3.1; W = 270 (the declared length) 0.856 · 14/21 · 4.0; W = 540 0.837 · 16/21 · 3.9.
   Worse at both sizes, with more false switches. The false switches are not concentrated after rebuilds (W = 270: 10
   within W/2 after one, 15 elsewhere, about the share of tokens there)); the cause of the loss is not
-  established. 102 ms per token against about 40 for the plain reader. Not pursued.
+  established. 102 ms per token, the same as the question readout over the full history (101-102 ms on the confirmation runs). Not pursued.
 - Fresh readers on wikisection, seed-0 tuning streams (3 streams, 6,411 tokens, about 600 ms per token):
   main 0.683 · 4/8 · 4.8; main + sentence-placed 0.690 · 5/8 · 4.5; fresh readers 0.718 · 4/8 · 3.7; fresh readers +
   sentence-placed 0.725 · 6/8 · 3.4. The combination is best on all three tuning runs (news seeds 0 and 2, wikisection
