@@ -1550,3 +1550,11 @@ given in this repository's layout and reproduce from the same code.
   donor-against-PubMed reading stands (recognising a conclusions sentence needs the same study's earlier text). The
   check covers about 8,700 tokens of already-scored documents, not every kind of input. The registered scripts k6-k8
   and their outputs are in analysis/registered/ (import paths moved from /tmp as for k3-k5; both hashes recorded).
+- Asking the reader once per settled switch to quote where the new part begins (`experiments/ask_placement.py`,
+  tuning; every token from 128 before to 32 after the switch a candidate, scored by its quote's first four tokens):
+  news 0.865 -> 0.850 (Viterbi), 0.898 -> 0.870 (lag-aware); disease sections 0.683 -> 0.657, 0.682 -> 0.662. When the
+  true start is in the window the answer is usually exact: on news decoded switches 1, 1, 3, 2, 1 and 30 tokens late
+  moved to the true start, on disease sections 58, 93, 3 and 6 tokens late. It loses where it jumps to a wrong earlier
+  start (0 -> -39, +9 -> -28 on news; +26 -> -102, -31 -> -96 on disease sections) and cannot repair false switches.
+  Next: choose the start by the quote's score together with the readings' evidence for relabelling the tokens it
+  moves, so a start the readings contradict loses.

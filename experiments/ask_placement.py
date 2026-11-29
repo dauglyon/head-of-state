@@ -123,7 +123,7 @@ def report():
             continue
         c = {k: [] for k in ("v", "va", "l", "la")}; tokens = 0
         for r in map(json.loads, f.open()):
-            g = r["gold"]; flat = np.full((len(g), 2), 0.5); pos = np.arange(1, len(g) + 1)
+            g = r["gold"]; K = len(jd.LISTS[name]); flat = np.full((len(g), K), 1 / K); pos = np.arange(1, len(g) + 1)
             for k, dn in (("v", "viterbi"), ("l", "lag-aware")):
                 d = r["decodes"][dn]
                 c[k].append(stream_counts(np.asarray(d["labels"]), flat, g, pos))
