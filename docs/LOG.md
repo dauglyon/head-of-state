@@ -1398,3 +1398,9 @@ given in this repository's layout and reproduce from the same code.
   State does not: on news topics, word counts from about 373,000 labelled tokens beat the zero-shot readout. It also
   recognises PubMed conclusions from their own words (0.87-0.90), so the fresh reader's 0.48 there is a limit of the
   zero-shot reader, not of the text.
+- The state stated where its stretch begins, on Qwen3.5-4B-Base (results/boundary_statement_base.md): the same pattern
+  as H2O-Lightning and no stronger. News, whole segment / first 32 tokens: start +0.004 / +0.011; boundary with earlier
+  segments labelled +0.027 / +0.119 (segments won 0.75 / 0.88); boundary, earlier plain +0.012 / +0.064 (0.62 / 0.67).
+  Disease sections: +0.003 / +0.032, +0.010 / +0.083, +0.004 / +0.034.
+- Branch reader on the disease sections (seed 0, 363 ms per token with 10 states): 0.554 · 2/8 · 1.2 against the
+  question readout's 0.683 · 4/8 · 4.8, evidence +0.041 nats per token; as on news, too weak alone to place switches.
