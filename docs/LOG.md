@@ -1449,3 +1449,14 @@ given in this repository's layout and reproduce from the same code.
   alternating between world and business, and each wrong statement shaped what followed. Fed back live, wrong labels do
   compound here, unlike the finished-stream labels of the boundary test (an upper bound, as noted). Not pursued in this
   form.
+- Combined-reader confirmation, news (`experiments/confirm_mix.py`, 24 unread seed-6 streams, 28,338 tokens, 79
+  switches; analysis k7 fixed beforehand). (1) main 0.868 · 56/79 · 2.8; (4) main, switches moved earlier, the
+  reference 0.892 · 64/79 · 2.3; (5) the start-state decoder on the main reader 0.899 · 57/79 · 2.1; (6) product rule
+  0.918 · 62/79 · 2.3; (7) the fresh reading alone 0.908 · 66/79 · 2.8. Primary, (6) against (4): +0.026 [+0.007,
+  +0.047], p 0.023, 16 streams better and 6 worse; open until the other sets are scored (established under Holm only if
+  two of them pass first). Readings: the decoder change alone +0.007, p 0.25, with 7 fewer true switches placed, not
+  supported; the fresh readers on top +0.019 [-0.001, +0.040], not supported. Moving switches earlier, (4) against (1):
+  +0.024, 21 of 22 changed streams better, p < 0.0001, no true switch lost: its fifth unread sample. Predictions from
+  the read documents held: after a true switch the fresh reader gives the new state 0.810 against the main reader's
+  0.584 (tokens 8-31); at sentence starts with no switch it starts behind by 0.144 over its first 8 tokens (0.076 at a
+  join to another article, 0.228 inside one).
