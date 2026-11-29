@@ -1,9 +1,13 @@
 """Head of State: label every token of a text stream with hidden states defined in plain English.
 
-At every token the model's output head predicts the next token once per state, and the probability it gives
-the token that actually comes next is that token's emission for the state (head_of_state.next_token). An
-HMM-like decoder with sticky transitions turns the emissions into a probability for each state at every token
-(forward pass, live), the likeliest state, and settled segments (Viterbi over the whole stream).
+Default readout ("question"): at every token the model is asked, in a temporary branch after the text so far,
+which state description fits the last few sentences, and a second branch asks the same about the current sentence.
+An HMM-like decoder with sticky transitions turns the first readings into a probability for each state at every
+token (forward pass, live) and settled segments (Viterbi over the whole stream); each settled switch is then moved
+back to where the current-sentence readings first favoured the new state (head_of_state.refine).
+
+"next-token": the designed emission, the model's prediction of the next token once per state (head_of_state.
+next_token); weaker so far.
 """
 from __future__ import annotations
 
@@ -17,6 +21,24 @@ import torch
 from .reader import DEMO_SEGMENTS, DEMO_STATES, build_stream
 
 DEFAULT_MODEL = "h2oai/h2o-lightning-4b"
+# The settings every confirmed result used (experiments/scored_runs.py FROZEN): one option ordering, a reading at
+# every token, the cache rebuilt from the last 2,048 tokens when it reaches 8,192.
+QUESTION = dict(rotations=1, stride=1, persist=3, prior_power=0.0, max_ctx=8192, keep_ctx=2048)
+UNIT = "the last few sentences"
+
+
+def question_readings(reader, ids):
+    """[T, K] state probabilities, one reading per token, from an H2OReader-style reader."""
+    from .decoders import probs
+    reader.reset()
+    rows, positions = [], []
+    for t in ids:
+        for r in reader.push_tokens([t]):
+            rows.append(r.detail); positions.append(r.pos)
+    for r in reader.finish():
+        rows.append(r.detail); positions.append(r.pos)
+    p, _ = probs({"shift_logp": rows, "shifts": reader.shifts, "positions": positions, "stride": 1}, rotations=1)
+    return p
 
 
 def emission_rows(state_logp: list[list[float]], n_tokens: int) -> np.ndarray:
@@ -38,7 +60,11 @@ def main():
     ap.add_argument("--states", help="path to a JSON file {name: description}")
     ap.add_argument("--segment-length", type=float, default=30.0,
                     help="declared typical segment length in tokens (default 30): the transition model")
-    ap.add_argument("--save", help="write the per-token emissions, live and settled labels to this JSON file")
+    ap.add_argument("--readout", choices=["question", "next-token"], default="question",
+                    help="question (default): asks at every token which state fits the recent text, and moves each\n"
+                         "switch earlier using the same question about the current sentence;\n"
+                         "next-token: the designed per-state next-token emission")
+    ap.add_argument("--save", help="write the per-token readings, live and settled labels to this JSON file")
     a = ap.parse_args()
     if not (a.demo or a.text):
         ap.error("give --demo or --text")
@@ -67,13 +93,24 @@ def main():
     else:
         ids, gold = build_stream(tok, DEMO_SEGMENTS, names)
 
-    reader = StatedNextTokenReader(model, tok, states, form="catalogue")
-    state_lp, _ = reader.emissions(ids)
-    e = emission_rows(state_lp, len(ids))
     pos = np.arange(1, len(ids) + 1)
+    if a.readout == "question":
+        from .h2o import H2OReader, TargetedH2OReader
+        from .refine import refine_switches
+        e = question_readings(H2OReader(model, tok, states, unit=UNIT, **QUESTION), ids)
+        q = question_readings(TargetedH2OReader(model, tok, states, span_kind="sentence", **QUESTION,
+                                                question_text="Which option describes the current sentence?",
+                                                option_names=[f"s{i + 1}" for i in range(len(states))]), ids)
+        settled = refine_switches(settled_labels(e, pos, a.segment_length), q)
+        saved = {"readings": e.tolist(), "sentence_readings": q.tolist()}
+    else:
+        reader = StatedNextTokenReader(model, tok, states, form="catalogue")
+        state_lp, _ = reader.emissions(ids)
+        e = emission_rows(state_lp, len(ids))
+        settled = settled_labels(e, pos, a.segment_length)
+        saved = {"state_logp": state_lp}
     live = online_labels(e, pos, a.segment_length)
     prob = forward_posteriors(e, 1.0, a.segment_length)
-    settled = settled_labels(e, pos, a.segment_length)
 
     print(f"{'token':>7} {'text':>16}  {'live state':<16} p")
     for t in range(len(ids)):
@@ -91,8 +128,8 @@ def main():
         print(f"token accuracy: live {np.mean(live == g):.3f}, settled {np.mean(settled == g):.3f}")
     if a.save:
         with open(a.save, "w") as f:
-            json.dump({"states": names, "n_tokens": len(ids), "segment_length": a.segment_length,
-                       "state_logp": state_lp, "probabilities": prob.tolist(), "live": live.tolist(),
+            json.dump({"states": names, "readout": a.readout, "n_tokens": len(ids), "segment_length": a.segment_length,
+                       **saved, "probabilities": prob.tolist(), "live": live.tolist(),
                        "settled": settled.tolist(), "gold": gold}, f)
 
 
