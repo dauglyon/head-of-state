@@ -1471,3 +1471,13 @@ given in this repository's layout and reproduce from the same code.
   its sixth unread sample. Predictions from the read documents held: after methods -> results the fresh reader gives
   the new state 0.63 against the main reader's 0.38; after results -> conclusions 0.42 against 0.65; at sentence
   starts with no switch it starts 0.229 behind over its first 8 tokens and is level from token 16.
+- Speed (2026-11-29). The confirmation runs five readers, each paying two forward passes per token: a one-token cache
+  update, which reads all the model's weights, and a question branch of 118-205 tokens. Two fixes that keep the method:
+  the `causal_conv1d` kernel, which the DeltaNet layers had fallen back from to a reference PyTorch implementation
+  (its warning had been filtered from the run logs; built with `uv pip install --no-build-isolation causal-conv1d`,
+  CUDA 12.8, arch 8.6), and `experiments/batched_readers.py`, which steps all readers in one pass for their cache
+  updates and one for their branches (caches stacked, key/value left-padded and masked, per-row positions). On 80
+  tokens of a disease-section stream: 25.5 s batched, 34.8 s one by one with the kernel, against about 72 s before
+  either fix; letter log-probabilities differ from one by one by at most 0.13, the main reader's likeliest state
+  agrees on every token. The combined confirmation's articles 6-12 and donor set are read this way (records marked
+  "batched"); each document's decodes come from one implementation, so the per-document comparisons are unaffected.
