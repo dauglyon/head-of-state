@@ -1439,8 +1439,10 @@ given in this repository's layout and reproduce from the same code.
   difference between two states' log-likelihoods differs between streaming (one token at a time) and one full pass by
   up to 0.780 nats (mean 0.465 over the 6 pairs), while the full-pass differences themselves are 0.305-2.369. The two
   paths' errors do not cancel between states: on this model in bfloat16 the arithmetic adds noise about the size of the
-  per-sentence state evidence of the next-token emission. Not yet measured: which path is nearer the exact value
-  (float32 does not fit on the 12 GB card), and whether feeding each sentence as one chunk narrows the gap.
+  per-sentence state evidence of the next-token emission. Feeding the sentence as one chunk after a one-pass prefix
+  narrows the gap only partly: up to 0.501 nats from the full pass (mean 0.284). Any two ways of splitting the same
+  computation differ by a few tenths of a nat per sentence, so this is the noise floor of bfloat16 on this model, not
+  a fault of streaming. Not measured: which is nearer the exact value (float32 does not fit on the 12 GB card).
 - Branch reader with the live decoder's state written into the stream (`branch_reader.py run --feedback`, seed-0 news):
   0.483 · 4/21 · 0.3, against 0.627 · 5/21 · 0.8 without feedback; evidence for the true state +0.059 nats per token
   (+0.046 without). The live decoder wrote 11, 9 and 14 statements in streams with 7, 5 and 9 true switches, mostly

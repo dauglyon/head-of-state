@@ -131,6 +131,19 @@ def check():
     print(f"summed over the sentence, state j minus state k: streamed vs full pass differ by at most {max(err):.4f}"
           f" nats (mean {np.mean(err):.4f}); the full-pass differences themselves span "
           f"{min(abs(F[j] - F[k]) for j, k in pair):.3f}-{max(abs(F[j] - F[k]) for j, k in pair):.3f}")
+    # the same sentence fed as one chunk into a cache that holds opening + stream before it + statement
+    C = []
+    for k in range(rd.K):
+        lp_first, c = rd._step(rd.opening + ids[:last] + rd.stmt[k], None)
+        with torch.no_grad():
+            out = model(input_ids=torch.tensor([ids[last:]], device="cuda"), use_cache=True, **{rd.kw: c})
+        lpc = torch.log_softmax(out.logits[0].float(), -1)
+        first = float(lp_first[ids[last]])  # the sentence's first token, from the prefix pass's last position
+        C.append(first + sum(float(lpc[i, ids[last + i + 1]]) for i in range(len(ids) - last - 1)))
+    C = np.asarray(C)
+    errc = [abs((F[j] - F[k]) - (C[j] - C[k])) for j, k in pair]
+    print(f"sentence fed as one chunk after a one-pass prefix: differs from the full pass by at most {max(errc):.4f} nats"
+          f" (mean {np.mean(errc):.4f})")
 
 
 def run(name, seed, feedback=False):
