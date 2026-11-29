@@ -71,7 +71,7 @@ def run(names=False):
                                        question_text="Which option describes the current sentence?",
                                        option_names=[f"s{i + 1}" for i in range(len(states))])
         f = OUT / f"{SETS[label][0]}{'_names' if names else ''}.jsonl"
-        done = {json.loads(l)["id"] for l in f.open()} if f.exists() else set()
+        done = {json.loads(l)["q"]["id"] for l in f.open()} if f.exists() else set()
         with f.open("a") as out:
             for d in docs:
                 if d["id"] in done:
