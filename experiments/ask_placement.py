@@ -44,7 +44,14 @@ def quote_ids(rd, open_ids, open_text, ids, c, n=4):
     return full[len(open_ids):] if full[:len(open_ids)] == open_ids else None
 
 
+WORDING = "last" if "--last" in sys.argv else "part"
+
+
 def ask(rd, names, states, a, b):
+    if WORDING == "last":       # name the one point: the latest change from the old state to the new
+        return ("\nquestion: The most recent part of the record is " + f"{names[b]}: {states[names[b]]}"
+                + "; the part before it is " + f"{names[a]}: {states[names[a]]}"
+                + f". Quote the first few words after the last change from {names[a]} to {names[b]}.")
     return ("\nquestion: The most recent part of the record is " + f"{names[b]}: {states[names[b]]}" + "; before it, "
             + f"{names[a]}: {states[names[a]]}" + ". Quote the first few words of the most recent part.")
 
@@ -68,7 +75,7 @@ def run():
         rd = H2OReader(model, tok, states, unit=jd.UNIT, **FROZEN)
         head, tail_text = rd.head_ids, rd._template()[1]
         recs = {r["id"]: r for r in map(json.loads, jd.out_file(name, 0).open())}
-        with (OUT / f"{name}.jsonl").open("w") as out:
+        with (OUT / f"{name}{'_last' if WORDING == 'last' else ''}.jsonl").open("w") as out:
             for s in jd.streams_for(name, tok, 0):
                 ids, gold = tokens_and_gold(tok, s["text"], s["spans"])
                 p, pos = probs(recs[s["id"]], rotations=1)
@@ -118,7 +125,7 @@ def report():
     print("Seed-0 tuning streams. Cells: token accuracy · switches placed within 16 tokens · false switches per 1,000.\n")
     print("| Streams | Viterbi | Viterbi, placed by asking | lag-aware | lag-aware, placed by asking |\n|---|---|---|---|---|")
     for name in SETS:
-        f = OUT / f"{name}.jsonl"
+        f = OUT / f"{name}{'_last' if WORDING == 'last' else ''}.jsonl"
         if not f.exists():
             continue
         c = {k: [] for k in ("v", "va", "l", "la")}; tokens = 0
