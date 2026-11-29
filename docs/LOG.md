@@ -1377,3 +1377,13 @@ given in this repository's layout and reproduce from the same code.
   0.904, confirmation PubMed 0.851 / 0.825; against w = 0 (the main reader with switches at sentence starts, then
   placed) it is higher on all five (0.930, 0.899, 0.701, 0.877, 0.843). The one setting not worse than w = 0 anywhere
   and not far below the best anywhere; chosen on these data, so it needs its own unread documents.
+- Branches re-opened at every sentence start, in the stream (`experiments/branch_reader.py`, seed-0 news, 163 ms per
+  token). Check against one full pass: the streamed branch emissions differ by up to 0.197 nats per token (29 tokens
+  x 4 states after one sentence start); the plain reader is now checked the same way to see whether that is bfloat16
+  incremental-against-chunked arithmetic or the branch copying. Decoded alone (Viterbi, switches at sentence starts,
+  weight 1): 0.627 · 5/21 · 0.8 against the question readout's 0.865 · 15/21 · 3.1, with evidence for the true
+  state of +0.046 nats per token. The true state's branch has the highest mean likelihood for every true state
+  (centred, per token: world +0.030, sports +0.025, business +0.038, science and technology +0.047, every other
+  entry lower), so the signal points the right way but is too weak against its noise to place switches. Added to
+  the question readout's log-probabilities at beta = 0.25 / 0.5 / 1 / 2 (switches at sentence starts, then
+  sentence-placed): 0.925 / 0.926 / 0.926 / 0.928 against 0.930 without it. Adds nothing on news.

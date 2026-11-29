@@ -85,9 +85,15 @@ def check():
     s = jd.streams_for("ag_news", tok, 0)[0]
     ids = tokens_and_gold(tok, s["text"], s["spans"])[0][:120]
     starts = sentence_starts(tok, ids)
-    rows, _ = rd.stream(ids, starts)
+    rows, plain = rd.stream(ids, starts)
     last = max(t for t in range(len(ids)) if starts[t])
-    worst = 0.0
+    with torch.no_grad():                 # the plain reader, no branching: streamed against one full pass
+        lp0 = torch.log_softmax(model(input_ids=torch.tensor([rd.opening + ids], device="cuda")).logits[0].float(), -1)
+    h = len(rd.opening)
+    full0 = np.asarray([float(lp0[h - 1 + t, ids[t]]) for t in range(len(ids))])
+    d0 = np.abs(full0 - plain)
+    print(f"plain: max |streamed - full pass| over {len(ids)} tokens = {d0.max():.4f}, mean {d0.mean():.4f}")
+    worst, diffs = 0.0, []
     for k in range(rd.K):
         seq = rd.opening + ids[:last] + rd.stmt[k] + ids[last:]
         with torch.no_grad():
@@ -95,8 +101,10 @@ def check():
         lp = torch.log_softmax(lg, -1)
         a = len(rd.opening) + last + len(rd.stmt[k])
         full = [float(lp[a - 1 + i, ids[last + i]]) for i in range(len(ids) - last)]
-        worst = max(worst, float(np.abs(np.asarray(full) - rows[last:, k]).max()))
-    print(f"sentence start {last}: max |streamed - full pass| over {len(ids) - last} tokens x {rd.K} states = {worst:.4f}")
+        dk = np.abs(np.asarray(full) - rows[last:, k]); diffs.append(dk)
+        worst = max(worst, float(dk.max()))
+    print(f"branches at sentence start {last}: max |streamed - full pass| over {len(ids) - last} tokens x {rd.K} states"
+          f" = {worst:.4f}, mean {np.concatenate(diffs).mean():.4f}")
 
 
 def run(name, seed):
