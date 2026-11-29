@@ -1343,3 +1343,17 @@ given in this repository's layout and reproduce from the same code.
   [+0.006, +0.072], p 0.058; the interval lies above zero, so supported by the rule fixed beforehand, narrowly. The gain
   over (4) is in tokens labelled right (gold segments with the right majority label 44 -> 47 of 50), not in boundaries
   (placed 29 and 29). Secondary, 4 against 1: +0.017, p 0.0073, a second unread set on which sentence-placing helps.
+- Fresh-reader confirmation, complete (k5, both sets; PubMed test abstracts 141-180, 17,274 tokens, 134 switches).
+  PubMed: (1) main reader 0.804 · 99/134 · 4.2; (2) fresh readers 0.820 · 92/134 · 3.0; (3) fresh + sentence-placed
+  0.825 · 95/134 · 2.5; (4) main + sentence-placed 0.830 · 103/134 · 3.5. Holm over the four primary tests: news (a)
+  established (p 0.0024), an improvement; PubMed (a) +0.021, p 0.042 against a threshold of 0.0167, not established;
+  (b) not established on either set (p 0.089, 0.114). Do the fresh readers add to sentence-placing: news +0.039
+  [+0.006, +0.072], supported narrowly; PubMed -0.005 [-0.026, +0.013], not supported, with 8 fewer switches placed.
+  Secondary, 4 against 1 on PubMed: +0.026 [+0.019, +0.034], 37 of 40 abstracts better, p < 0.0001: sentence-placing
+  on the main reader has raised accuracy on all four unread samples it has met (news +0.021, +0.017; PubMed +0.014,
+  +0.026). Segments with the right majority label rise with fresh readers on news (44 -> 47 of 50) and fall on PubMed
+  (141 -> 133 of 174): the text before a news switch is another article and holds the main reader back, while the text
+  before a sentence in an abstract is the same study, which a reader started at that sentence has lost. Which decode is
+  better depends on whether the earlier text belongs to the same document; the tool is not told that, and choosing per
+  stream would be new tuning needing its own unread documents. The decode that helped on both sets is main reader +
+  sentence-placed.
