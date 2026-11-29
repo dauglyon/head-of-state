@@ -1523,3 +1523,16 @@ given in this repository's layout and reproduce from the same code.
 - The command-line tool's default is now the confirmed decode (`head_of_state.segments`, `cli.confirmed_readings`:
   main reader, three fresh readers, current-sentence reader, batched): demo settled 0.927 (live 0.808), against 0.910
   for the previous default; 312 ms per token with 4 states and 466 with 10. README and `docs/method.md` describe it.
+- Viterbi told how the readings trail a switch (`experiments/lag_viterbi.py`; exploratory, CPU, the main reader's
+  saved readings of the combined confirmation's read documents). Viterbi places a switch at the true point only if each
+  token's evidence depends on the state at that token; the question reading judges the last few sentences with the
+  earlier text in the cache, so just after a switch it still favours the old state. The decoder's state here carries
+  the tokens since the last switch d and the previous state j, and its emission is log(r(d) p[new] + (1 - r(d))
+  p[old]), with r(d) the new state's mean share of the two d tokens after a true switch on the tuning streams (seed-0
+  news and disease sections, seed-2 news): 0.26 at d = 0, 0.58 at 8, 0.71 at 32, 0.78 at 63. Switches may begin at
+  any token. One reader: news 0.892 · 60/79 · 2.0, PubMed 0.791 · 166/259 · 3.3, articles 0.764 · 43/55 · 3.4, donor
+  0.785 · 77/127 · 4.9, against plain Viterbi's 0.868 / 0.773 / 0.748 / 0.753 with more false switches on every set;
+  with switches then moved earlier by the current-sentence reading (two readers), 0.904 / 0.797 / 0.761 / 0.797; the
+  confirmed five-reader decode 0.918 / 0.814 / 0.764 / 0.810. A rise window of 128 or 256 tokens changes little; three
+  rise speeds (`lag_viterbi_speeds.py`) are worse (0.876 / 0.777 / 0.751 / 0.765): a slow curve lets the decoder explain
+  away readings that still favour the old state with extra switches.
