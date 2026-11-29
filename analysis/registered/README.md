@@ -1,6 +1,7 @@
 Analysis scripts fixed by a second session before the records of each confirmation were read. docs/TEST_SUITE.md
-cites them by hash: c6b and k3 (combined readouts), k4 (sentence-placed switches), k5 (fresh readers). Run from the
-repository root.
+cites them by hash: c6b and k3 (combined readouts), k4 (sentence-placed switches), k5 (fresh readers), k6 (the
+shuffled-text and decoy controls), k7 (the combined-reader confirmation), k8 (its implementation equivalence
+check); `outputs/` holds k6-k8's registered outputs. Run from the repository root.
 
 The copies differ from the fixed scripts in one place each: the scripts put their scratch directory
 (/tmp/hos-stats) first on the import path and slib.py cached decoded labels there, so a file planted in that

@@ -1542,3 +1542,11 @@ given in this repository's layout and reproduce from the same code.
   0.690), better on all three tuning sets, and faster (126-151 ms against 179-252, two readers). Tuning only; it needs
   a confirmation on unread documents. (The report table's PubMed row compares 11 abstracts in its first columns with
   40 in its names column; the figures here are on the same 40.)
+- Implementation equivalence (k8, fixed beforehand): two one-by-one articles and ten PubMed abstracts re-read with the
+  batched readers. Decodes 4 and 6 agree on 99.44-100% of token labels (mark 98%); the main reader's probability of the
+  new state after results -> conclusions differs by 0.001 (mark 0.02); token accuracy of every decode identical to three
+  places on PubMed, and on the articles except decode 6 on one article (1.1% of its tokens). Equivalent for the combined
+  confirmation: its four sets are reported as one confirmation with the change of implementation stated, and the
+  donor-against-PubMed reading stands (recognising a conclusions sentence needs the same study's earlier text). The
+  check covers about 8,700 tokens of already-scored documents, not every kind of input. The registered scripts k6-k8
+  and their outputs are in analysis/registered/ (import paths moved from /tmp as for k3-k5; both hashes recorded).
