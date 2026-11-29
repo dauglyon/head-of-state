@@ -1536,3 +1536,9 @@ given in this repository's layout and reproduce from the same code.
   confirmed five-reader decode 0.918 / 0.814 / 0.764 / 0.810. A rise window of 128 or 256 tokens changes little; three
   rise speeds (`lag_viterbi_speeds.py`) are worse (0.876 / 0.777 / 0.751 / 0.765): a slow curve lets the decoder explain
   away readings that still favour the old state with extra switches.
+- The faster layout on PubMed (descriptions before the record, letters and names after the question; the read abstracts
+  141-180, both layouts on the same 40): with switches moved earlier, 0.863 · 109/134 · 2.6 at 126 ms per token against
+  the current layout's 0.830 · 103/134 · 3.5. With news (0.918 against 0.895) and disease sections (0.734 against
+  0.690), better on all three tuning sets, and faster (126-151 ms against 179-252, two readers). Tuning only; it needs
+  a confirmation on unread documents. (The report table's PubMed row compares 11 abstracts in its first columns with
+  40 in its names column; the figures here are on the same 40.)
