@@ -1,7 +1,7 @@
 """Next-token emissions from branches opened at each sentence start, the state stated where its stretch begins.
 
     H2O_LIGHTNING_PATH=<checkout> uv run python -I experiments/branch_reader.py check       # branch == full recompute
-    H2O_LIGHTNING_PATH=<checkout> uv run python -I experiments/branch_reader.py run --list ag_news [--seed 0]
+    H2O_LIGHTNING_PATH=<checkout> uv run python -I experiments/branch_reader.py run --list ag_news [--seed 0] [--feedback]
     uv run python -I experiments/branch_reader.py report                                   # results/branch_reader.md
 
 One cache holds the approved opening (the catalogue of states, without the line naming a state) and the stream. At
@@ -56,16 +56,34 @@ class BranchReader:
         new = out[self.kw] if self.kw in out.keys() else out.past_key_values
         return torch.log_softmax(out.logits[0, -1].float(), -1), new
 
-    def stream(self, ids, starts):
-        """(branch_logp [T, K], plain_logp [T]): log-probabilities of ids[t] given everything before it."""
+    def stream(self, ids, starts, feedback=False, L=None):
+        """(branch_logp [T, K], plain_logp [T]): log-probabilities of ids[t] given everything before it.
+
+        feedback: at each sentence start, the live decoder's state z (max-product forward pass over the branch
+        emissions so far, switches at sentence starts, stay 1 - 1/L) is written into the stream. If z differs from
+        the last state written, the branch that stated z before the sentence just ended becomes the main cache, so
+        the stream from then on holds "... statement of z, that sentence, ..."; otherwise the plain main cache stays.
+        Statements are written only where the live state changes, as at segment starts in boundary_statement.py."""
         lp_main, main = self._step(self.opening, None)
         branches, rows, plain = None, [], []
+        K = self.K
+        stay, move = (np.log(1 - 1 / L), np.log(1 / L / (K - 1))) if feedback else (0.0, 0.0)
+        delta, stated, written = np.zeros(K), None, []
         for t, x in enumerate(ids):
             if starts[t]:
+                if feedback and branches is not None:
+                    z = int(delta.argmax())
+                    if z != stated:
+                        lp_main, main = branches[z]; stated = z; written.append((t, z))
+                if feedback and t > 0:          # a switch may begin here
+                    delta = np.maximum(delta + stay, delta.max() + move) if K > 1 else delta
                 branches = [self._step(self.stmt[k], copy.deepcopy(main)) for k in range(self.K)]
             rows.append([float(lp[x]) for lp, _ in branches]); plain.append(float(lp_main[x]))
+            if feedback:
+                delta = delta + np.asarray(rows[-1]); delta -= delta.max()
             lp_main, main = self._step([x], main)
             branches = [self._step([x], c) for _, c in branches]
+        self.written = written
         return np.asarray(rows), np.asarray(plain)
 
 
@@ -107,12 +125,12 @@ def check():
           f" = {worst:.4f}, mean {np.concatenate(diffs).mean():.4f}")
 
 
-def run(name, seed):
+def run(name, seed, feedback=False):
     from head_of_state.harness import tokens_and_gold
     tok = jd.tokenizer(); model = load_model()
     rd = BranchReader(model, tok, jd.LISTS[name])
     OUT.mkdir(parents=True, exist_ok=True)
-    f = OUT / f"{name}_seed{seed}.jsonl"
+    f = OUT / f"{name}_seed{seed}{'_feedback' if feedback else ''}.jsonl"
     done = {json.loads(l)["id"] for l in f.open()} if f.exists() else set()
     with f.open("a") as out:
         for s in jd.streams_for(name, tok, seed):
@@ -121,9 +139,9 @@ def run(name, seed):
             ids, gold = tokens_and_gold(tok, s["text"], s["spans"])
             starts = sentence_starts(tok, ids)
             t0 = time.time()
-            rows, plain = rd.stream(ids, starts)
+            rows, plain = rd.stream(ids, starts, feedback=feedback, L=jd.DECLARED[name])
             out.write(json.dumps({"id": s["id"], "n_tokens": len(ids), "gold": gold, "branch_logp": rows.tolist(),
-                                  "plain_logp": plain.tolist(), "sentence_starts": [int(t) for t in np.flatnonzero(starts)],
+                                  "plain_logp": plain.tolist(), "written": getattr(rd, "written", []), "sentence_starts": [int(t) for t in np.flatnonzero(starts)],
                                   "seconds": time.time() - t0}) + "\n"); out.flush()
             print(f"{s['id']}: {len(ids)} tokens, {1000 * (time.time() - t0) / len(ids):.0f} ms/token", flush=True)
 
@@ -139,7 +157,7 @@ def report():
     for f in sorted(OUT.glob("*.jsonl")):
         if f.stat().st_size == 0:
             continue
-        name, seed = f.stem.rsplit("_seed", 1)
+        name, seed = f.stem.replace("_feedback", "").rsplit("_seed", 1)
         L = jd.DECLARED[name]
         base = {r["id"]: r for r in map(json.loads, jd.out_file(name, int(seed)).open())}
         a, b, ev = [], [], []; tokens = 0
@@ -162,6 +180,6 @@ if __name__ == "__main__":
     if a[1] == "check":
         check()
     elif a[1] == "run":
-        run(a[a.index("--list") + 1], int(a[a.index("--seed") + 1]) if "--seed" in a else 0)
+        run(a[a.index("--list") + 1], int(a[a.index("--seed") + 1]) if "--seed" in a else 0, feedback="--feedback" in a)
     else:
         report()

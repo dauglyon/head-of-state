@@ -1414,11 +1414,24 @@ given in this repository's layout and reproduce from the same code.
   tuning): earlier stretches labelled with random states give +0.031 / +0.078 on news (whole segment / first 32
   tokens), about the unlabelled +0.030 / +0.056; labelled with the states decode 4 settled on, +0.050 / +0.143, level
   with the true states' +0.052 / +0.129. Disease sections: random +0.018 / +0.079, decoded +0.015 / +0.099, true +0.023
-  / +0.093, unlabelled +0.013 / +0.085. Wrong labels do not harm and the decoder's own labels do as well as the true
-  ones, so one fed-back history is enough here; per-path histories (per-survivor processing) are not needed. Next for
-  the designed emission: the branch reader with statements of the live decoder's state written into the stream.
+  / +0.093, unlabelled +0.013 / +0.085. Wrong labels lose the gain without going below unlabelled, so
+  the gain comes from the labels being right, and wrong ones do not compound. Decode 4's labels come from the finished
+  stream (hindsight), so +0.050 / +0.143 is an upper bound for a decoder feeding its own states back as it reads; the
+  streaming figure needs each earlier stretch labelled as it was known at that token, which the branch reader with
+  feedback measures. 24 news and 11 disease-section segments, no intervals; the segment shares are not
+  distinguishable. At +0.143 nats per token for 32 tokens and about +0.037 after (from the whole-segment figure), the
+  delay bound for detecting a news switch is about 90 tokens (the second session's arithmetic).
 - Context gain (`experiments/context_gain.py`, seed 0, results/context_gain.md): how much the earlier stream helps
   predict the next 32 tokens. Low gain marks document starts better than state switches (AUC 0.72 / 0.80 / 0.75 for a
   document start on news / disease sections / reviews, 0.70 / 0.84 / 0.71 for a switch); taken at the live decision's
   rate, its lowest-gain points fall near a document start 0.88 / 0.30 / 0.41 of the time and near a true switch 0.12
   / 0.11 / 0.05. It tells whether the earlier text is another document, not whether the state changed.
+- Controls from arXiv 2611.28529 (`experiments/controls.py`; counted by the second session's fixed script, k6, sha256
+  96d6fba4...). Shuffled words, 3 streams per list: readings above 0.9 on 0.1% of news tokens and 0.7% of
+  disease-section tokens, against 17.6% and 31.7% on the same streams in order, so the reader holds no confident state
+  ("holds", by the pre-stated reading). Decoded switches 3.6 and 5.9 per 1,000 tokens, every one spurious, against
+  false switches of 3.1 and 4.8 on the ordered streams: "few switches" does not hold; the decoder switches on
+  structureless text at about its false-switch rate on real text (1.9 to 10.2 per stream). Decoy film-review sentences
+  inside news stretches (17): the settled labels switch at 3 of them where the unchanged stream does not (exact 95%
+  interval 0.04-0.43), and the reverse once; the surrounding state's probability drops from 0.754 before a decoy to
+  0.550 on it. In two of the three flips the reader was already unsure before the decoy (0.42, 0.40).
