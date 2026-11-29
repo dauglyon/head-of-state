@@ -1,0 +1,159 @@
+"""Next-token emissions from branches opened at each sentence start, the state stated where its stretch begins.
+
+    H2O_LIGHTNING_PATH=<checkout> uv run python -I experiments/branch_reader.py check       # branch == full recompute
+    H2O_LIGHTNING_PATH=<checkout> uv run python -I experiments/branch_reader.py run --list ag_news [--seed 0]
+    uv run python -I experiments/branch_reader.py report                                   # results/branch_reader.md
+
+One cache holds the approved opening (the catalogue of states, without the line naming a state) and the stream. At
+every sentence start s (and at the first token) the cache is copied K times and each copy is fed the statement of one
+state ("\\n\\nThe next stretch is in state: <name>\\n\\n", as in boundary_statement.py); from then on every stream
+token is fed once into the main cache and every branch. The emission of state k at token t is the branch's
+log P(token t | opening, stream before s, statement of k, stream from s to t - 1): the text itself, predicted after a
+nearby statement of the state, with all earlier text kept. The branches are replaced at the next sentence start, so a
+state's statement is never more than one sentence back. Decoded with the HMM-like decoder: Viterbi over states, stay
+1 - 1/L, a switch allowed only into a sentence start (where the branches restart), weight 1; the live output is the
+max-product forward pass. Records keep the plain prediction (main cache) beside the K emissions.
+"""
+from __future__ import annotations
+
+import copy
+import json
+import os
+import sys
+import time
+from pathlib import Path
+
+import numpy as np
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+import joined_documents as jd  # noqa: E402
+from boundary_statement import STATEMENT  # noqa: E402
+from common import RUNS  # noqa: E402
+from confirm_sentence import sentence_starts, viterbi_gated  # noqa: E402
+from head_of_state.next_token import PER_STATE_HEAD  # noqa: E402
+
+OUT = RUNS / "branch_reader"
+
+
+class BranchReader:
+    def __init__(self, model, tok, states):
+        import inspect
+        self.model, self.tok = model.eval(), tok
+        self.dev = next(model.parameters()).device
+        self.kw = "cache" if "cache" in inspect.signature(model.forward).parameters else "past_key_values"
+        self.names = list(states); self.K = len(states)
+        enc = lambda s: tok(s, add_special_tokens=False)["input_ids"]
+        sep = tok.convert_tokens_to_ids("<|endoftext|>")
+        kinds = "\n".join(f"- {n}: {d}" for n, d in states.items())
+        self.opening = ([sep] if isinstance(sep, int) and sep >= 0 else []) + enc(PER_STATE_HEAD.split("The end of")[0].format(kinds=kinds))
+        self.stmt = [enc(STATEMENT.format(name=n)) for n in self.names]
+
+    def _step(self, ids, cache):
+        import torch
+        with torch.no_grad():
+            out = self.model(input_ids=torch.tensor([ids], device=self.dev), use_cache=True, **{self.kw: cache})
+        new = out[self.kw] if self.kw in out.keys() else out.past_key_values
+        return torch.log_softmax(out.logits[0, -1].float(), -1), new
+
+    def stream(self, ids, starts):
+        """(branch_logp [T, K], plain_logp [T]): log-probabilities of ids[t] given everything before it."""
+        lp_main, main = self._step(self.opening, None)
+        branches, rows, plain = None, [], []
+        for t, x in enumerate(ids):
+            if starts[t]:
+                branches = [self._step(self.stmt[k], copy.deepcopy(main)) for k in range(self.K)]
+            rows.append([float(lp[x]) for lp, _ in branches]); plain.append(float(lp_main[x]))
+            lp_main, main = self._step([x], main)
+            branches = [self._step([x], c) for _, c in branches]
+        return np.asarray(rows), np.asarray(plain)
+
+
+def load_model():
+    import torch
+    from transformers import AutoModelForCausalLM
+    return AutoModelForCausalLM.from_pretrained(os.environ.get("H2O_LIGHTNING_PATH", "h2oai/h2o-lightning-4b"),
+                                                dtype=torch.bfloat16, device_map="cuda").eval()
+
+
+def check():
+    """The streamed branch emissions equal one full pass over opening + stream before s + statement + stream after."""
+    import torch
+    from head_of_state.harness import tokens_and_gold
+    tok = jd.tokenizer(); model = load_model()
+    rd = BranchReader(model, tok, jd.LISTS["ag_news"])
+    s = jd.streams_for("ag_news", tok, 0)[0]
+    ids = tokens_and_gold(tok, s["text"], s["spans"])[0][:120]
+    starts = sentence_starts(tok, ids)
+    rows, _ = rd.stream(ids, starts)
+    last = max(t for t in range(len(ids)) if starts[t])
+    worst = 0.0
+    for k in range(rd.K):
+        seq = rd.opening + ids[:last] + rd.stmt[k] + ids[last:]
+        with torch.no_grad():
+            lg = model(input_ids=torch.tensor([seq], device="cuda")).logits[0].float()
+        lp = torch.log_softmax(lg, -1)
+        a = len(rd.opening) + last + len(rd.stmt[k])
+        full = [float(lp[a - 1 + i, ids[last + i]]) for i in range(len(ids) - last)]
+        worst = max(worst, float(np.abs(np.asarray(full) - rows[last:, k]).max()))
+    print(f"sentence start {last}: max |streamed - full pass| over {len(ids) - last} tokens x {rd.K} states = {worst:.4f}")
+
+
+def run(name, seed):
+    from head_of_state.harness import tokens_and_gold
+    tok = jd.tokenizer(); model = load_model()
+    rd = BranchReader(model, tok, jd.LISTS[name])
+    OUT.mkdir(parents=True, exist_ok=True)
+    f = OUT / f"{name}_seed{seed}.jsonl"
+    done = {json.loads(l)["id"] for l in f.open()} if f.exists() else set()
+    with f.open("a") as out:
+        for s in jd.streams_for(name, tok, seed):
+            if s["id"] in done:
+                continue
+            ids, gold = tokens_and_gold(tok, s["text"], s["spans"])
+            starts = sentence_starts(tok, ids)
+            t0 = time.time()
+            rows, plain = rd.stream(ids, starts)
+            out.write(json.dumps({"id": s["id"], "n_tokens": len(ids), "gold": gold, "branch_logp": rows.tolist(),
+                                  "plain_logp": plain.tolist(), "sentence_starts": [int(t) for t in np.flatnonzero(starts)],
+                                  "seconds": time.time() - t0}) + "\n"); out.flush()
+            print(f"{s['id']}: {len(ids)} tokens, {1000 * (time.time() - t0) / len(ids):.0f} ms/token", flush=True)
+
+
+def report():
+    from head_of_state.decoders import probs
+    from head_of_state.metrics import pool, stream_counts
+    from head_of_state.settle import settled_labels
+    print("Seed-0 tuning streams. Cells: token accuracy · switches placed within 16 tokens · false switches per 1,000 "
+          "tokens.\n")
+    print("| Streams | question readout (Viterbi) | branch emissions (Viterbi, switches at sentence starts) | mean evidence "
+          "for the true state over the mean of the others, nats per token |\n|---|---|---|---|")
+    for f in sorted(OUT.glob("*.jsonl")):
+        if f.stat().st_size == 0:
+            continue
+        name, seed = f.stem.rsplit("_seed", 1)
+        L = jd.DECLARED[name]
+        base = {r["id"]: r for r in map(json.loads, jd.out_file(name, int(seed)).open())}
+        a, b, ev = [], [], []; tokens = 0
+        for r in map(json.loads, f.open()):
+            q = base[r["id"]]; p, pos = probs(q, rotations=1)
+            a.append(stream_counts(settled_labels(p, pos, L), p, q["gold"], pos))
+            lp = np.asarray(r["branch_logp"]); g = np.asarray(r["gold"])
+            allow = np.zeros(r["n_tokens"], bool); allow[r["sentence_starts"]] = True
+            b.append(stream_counts(viterbi_gated(lp, L, allow), p, r["gold"], pos))
+            K = lp.shape[1]; tr = lp[np.arange(len(g)), g]
+            ev.append(float(np.mean(tr - (lp.sum(1) - tr) / (K - 1))))
+            tokens += r["n_tokens"]
+        cell = lambda c: (f"{pool(c, tokens)['accuracy']:.3f} · {sum(x['match'][16] for x in c)}/{sum(x['true_b'] for x in c)}"
+                          f" · {1000 * sum(x['pred_b'] - x['match'][16] for x in c) / tokens:.1f}")
+        print(f"| {f.stem} | {cell(a)} | {cell(b)} | {np.mean(ev):+.3f} |")
+
+
+if __name__ == "__main__":
+    a = sys.argv
+    if a[1] == "check":
+        check()
+    elif a[1] == "run":
+        run(a[a.index("--list") + 1], int(a[a.index("--seed") + 1]) if "--seed" in a else 0)
+    else:
+        report()

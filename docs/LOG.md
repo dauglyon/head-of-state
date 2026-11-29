@@ -1357,3 +1357,23 @@ given in this repository's layout and reproduce from the same code.
   better depends on whether the earlier text belongs to the same document; the tool is not told that, and choosing per
   stream would be new tuning needing its own unread documents. The decode that helped on both sets is main reader +
   sentence-placed.
+- The state stated where its stretch begins (`experiments/boundary_statement.py`, H2O-Lightning, seed-0 news and
+  disease-section streams, every true segment, statements at the true boundaries; results/boundary_statement.md).
+  Each branch: the approved opening, the stream, "The next stretch is in state: <name>" before the segment, the
+  segment's own tokens scored as next-token predictions. Margin of the true state over the mean of the others, nats
+  per token, whole segment / first 32 tokens: statement before the whole stream (the per-state caches) +0.008 / +0.023
+  on news, +0.007 / +0.003 on disease sections; at the segment's start with every earlier segment also preceded by its
+  true state +0.052 / +0.129 and +0.023 / +0.093; at the segment's start with no earlier statements +0.030 / +0.056 and
+  +0.013 / +0.085. Segments won by the true state's summed log-likelihood, whole / first 32: 0.46 / 0.38, 0.71 / 0.83,
+  0.46 / 0.62 on news; 0.18 / 0.09, 0.36 / 0.73, 0.36 / 0.45 on disease sections. A statement next to the text moves
+  its prediction several times more than one at the start of the stream, most in the first 32 tokens after it, and
+  more again when earlier segments carry statements of their own (with the true states here: an upper bound for
+  feeding the decoder's states back). Next: branches restarted at every sentence start, in the stream
+  (`experiments/branch_reader.py`).
+- Fresh readers mixed with the main reader (`experiments/fresh_mix.py`, results/fresh_mix.md; tuning data only: news
+  seeds 0 and 2, disease sections seed 0, and the confirmation's documents, read when it was scored). A new segment's
+  emission log(w p_fresh + (1 - w) p_main), then sentence-placed. w = 0.5 against w = 1 (the confirmed fresh
+  readers): news seed 0 0.933 / 0.919, seed 2 0.920 / 0.936, disease sections 0.725 / 0.725, confirmation news 0.895 /
+  0.904, confirmation PubMed 0.851 / 0.825; against w = 0 (the main reader with switches at sentence starts, then
+  placed) it is higher on all five (0.930, 0.899, 0.701, 0.877, 0.843). The one setting not worse than w = 0 anywhere
+  and not far below the best anywhere; chosen on these data, so it needs its own unread documents.
