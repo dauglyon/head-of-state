@@ -15,6 +15,12 @@ dependencies = [
     "transformers>=5.24",
 ]
 
+[project.optional-dependencies]
+# The DeltaNet layers' convolution kernel; without it transformers falls back to a slower PyTorch implementation.
+# Compiled against the installed torch: needs the CUDA toolkit (nvcc), e.g.
+#   CUDA_HOME=/usr/local/cuda-12.8 TORCH_CUDA_ARCH_LIST=8.6 uv sync --extra kernels
+kernels = ["causal-conv1d"]
+
 [project.scripts]
 head-of-state = "head_of_state.cli:main"
 
@@ -29,6 +35,9 @@ packages = ["src/head_of_state"]
 # For another platform, remove these two tables and run `uv lock` again.
 [tool.uv.sources]
 torch = { index = "pytorch-cu128" }
+
+[tool.uv]
+no-build-isolation-package = ["causal-conv1d"]
 
 [[tool.uv.index]]
 name = "pytorch-cu128"

@@ -53,6 +53,10 @@ uv sync
 uv run head-of-state --demo                  # downloads H2O-Lightning-4B (9.3 GB) on first use; needs a CUDA GPU
 ```
 
+About twice as fast with the DeltaNet convolution kernel, which is compiled against the installed torch and needs the
+CUDA toolkit: `CUDA_HOME=/usr/local/cuda TORCH_CUDA_ARCH_LIST=<your GPU's compute capability, e.g. 8.6> uv sync
+--extra kernels`.
+
 The demo labels a short support call with the five states above. It prints each token's live state and its
 probability, then the settled segments and, for the demo, the token accuracy.
 
