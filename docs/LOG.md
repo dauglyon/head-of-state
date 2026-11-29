@@ -1460,3 +1460,14 @@ given in this repository's layout and reproduce from the same code.
   the read documents held: after a true switch the fresh reader gives the new state 0.810 against the main reader's
   0.584 (tokens 8-31); at sentence starts with no switch it starts behind by 0.144 over its first 8 tokens (0.076 at a
   join to another article, 0.228 inside one).
+- Combined-reader confirmation, PubMed (test abstracts 181-260, 34,058 tokens, 259 switches; k7). (1) main 0.773 ·
+  166/259 · 5.0; (4) reference 0.796 · 178/259 · 4.3; (5) start-state decoder 0.801 · 176/259 · 3.2; (6) product rule
+  0.814 · 178/259 · 2.9; (7) fresh alone 0.795 · 164/259 · 2.8. Primary, (6) against (4): +0.018 [+0.007, +0.029], p
+  0.0009, 57 abstracts better and 20 worse; established whatever the other sets give, and an improvement (no true
+  switch lost, false switches 147 -> 99). News (p 0.023) is now established if either remaining set passes at p <=
+  0.0167. Readings: the decoder change alone +0.005, not supported; the fresh readers on top +0.013 [+0.003, +0.024],
+  supported, the reverse of the split the read documents suggested. Fresh alone loses true switches (178 -> 164);
+  combined with the main reader it does not. Moving switches earlier, (4) against (1): +0.023, 73 better and 5 worse,
+  its sixth unread sample. Predictions from the read documents held: after methods -> results the fresh reader gives
+  the new state 0.63 against the main reader's 0.38; after results -> conclusions 0.42 against 0.65; at sentence
+  starts with no switch it starts 0.229 behind over its first 8 tokens and is level from token 16.
