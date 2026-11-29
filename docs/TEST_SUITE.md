@@ -168,3 +168,12 @@ decode" is supported on a set only when the by-document interval of 3 minus 4 li
 are not pooled: on PubMed's one-sentence segments decode 2 is close to classifying sentences from the last 1-3 sentences.
 Secondary: 4 against 1, by gold segment, placed and false-switch tests, the share of gold segments whose majority label
 is right.
+
+Controls from arXiv 2611.28529, shuffled text and a decoy sentence (declared 2026-11-28, before the run; tuning
+sources, not a confirmation): the six seed-0 news and disease-section streams with their words in random order (seed
+0), and the three seed-0 news streams with one IMDB test-review sentence inserted at the sentence boundary nearest
+the middle of every segment of at least 128 tokens (17 decoys). H2O-Lightning-4B, the frozen question readout and the
+current-sentence readout; decodes (1) Viterbi with the declared length and (4) (1) then sentence-placed. Counted:
+decoded switches per 1,000 tokens and the share of readings above 0.9 on the shuffled streams; decoded switches that
+start within the decoy or the 16 tokens after it, per decoy (`experiments/controls.py`; the counting script is fixed
+by the second session before the records are read).
