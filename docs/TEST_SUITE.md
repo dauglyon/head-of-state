@@ -177,3 +177,10 @@ current-sentence readout; decodes (1) Viterbi with the declared length and (4) (
 decoded switches per 1,000 tokens and the share of readings above 0.9 on the shuffled streams; decoded switches that
 start within the decoy or the 16 tokens after it, per decoy (`experiments/controls.py`; the counting script is fixed
 by the second session before the records are read).
+Its counting script, fixed by the second session before any control record existed (`/tmp/hos-stats/k6_controls.py`,
+sha256 starting 96d6fba469b0cd74): the declared counts, plus (1) the same six streams unshuffled as the reference
+(switches, false switches, share of readings above 0.9); (2) definitions, not tests: "holds no confident state" when
+the share above 0.9 on shuffled text is under half its share unshuffled, "few switches" when decode 1's switches per
+1,000 on shuffled text are no more than its false switches per 1,000 unshuffled; (3) per decoy, the unchanged stream's
+decode over the same window: a decoy flipped the state when decode 4 switches in its window and does not in the
+unchanged stream's, counted with an exact binomial interval; windows holding a true switch are listed and left out.
