@@ -1508,3 +1508,15 @@ given in this repository's layout and reproduce from the same code.
   and state names repeated after the question (descriptions still only at the top): news 0.918 · 17/21 · 2.3 at 131
   ms per token, disease sections 0.734 · 5/8 · 4.7 at 151 ms, against the current layout's 0.895 · 16/21 · 2.9 at 179
   ms and 0.690 · 5/8 · 4.5 at 252 ms. Better and faster on both; PubMed next.
+- Combined-reader confirmation, complete (k7; the donor set: 40 rebuilt abstracts, 17,043 tokens, 127 switches, every
+  record batched). Donor: (1) 0.753 · 82/127 · 7.2; (4) 0.770 · 87/127 · 6.7; (5) 0.791 · 81/127 · 3.7; (6) 0.810 ·
+  87/127 · 3.3; (7) 0.804 · 87/127 · 3.1. The primary family, the product rule (6) against the reference (4), Holm at 5%:
+  donor +0.039 (p 0.0001), PubMed +0.018 (p 0.0009), news +0.026 (p 0.023, threshold 0.025), articles +0.019 (p 0.044,
+  threshold 0.05): all four established, all four improvements by the declared guards (on news and articles the
+  placed-switch guard holds only with its tolerance, 64 -> 62 and 46 -> 44). Neither ingredient alone is shown on every
+  set: the decoder change alone on articles and donor, the fresh readers on top on PubMed and donor; the two together
+  on all four. The four predictions from the read documents held on every set they were stated for. The main
+  reader's probability of the new state after results -> conclusions is 0.654 on PubMed and 0.353 on donor (-0.300
+  [-0.401, -0.189]): recognising a conclusions sentence needs the earlier text of the same study (this reading compares
+  batched with one-by-one records; it stands subject to the equivalence check). Moving switches earlier, as a
+  secondary: news +0.024, PubMed +0.023, donor +0.017, articles -0.003. Cost: five readers per token against two.
