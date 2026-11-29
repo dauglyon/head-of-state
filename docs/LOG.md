@@ -1520,3 +1520,6 @@ given in this repository's layout and reproduce from the same code.
   [-0.401, -0.189]): recognising a conclusions sentence needs the earlier text of the same study (this reading compares
   batched with one-by-one records; it stands subject to the equivalence check). Moving switches earlier, as a
   secondary: news +0.024, PubMed +0.023, donor +0.017, articles -0.003. Cost: five readers per token against two.
+- The command-line tool's default is now the confirmed decode (`head_of_state.segments`, `cli.confirmed_readings`:
+  main reader, three fresh readers, current-sentence reader, batched): demo settled 0.927 (live 0.808), against 0.910
+  for the previous default; 312 ms per token with 4 states and 466 with 10. README and `docs/method.md` describe it.

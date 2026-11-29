@@ -28,18 +28,23 @@ the method reads.
 2. At every token, in a temporary branch after the text so far, the model is asked which of the state descriptions
    fits the last few sentences. The probabilities it gives the option letters are that token's reading. The branch
    is then removed, so the cache holds only a fixed instruction and the text.
-3. A decoder with sticky transitions, set from a declared typical segment length, turns the readings into a live
-   state at every token (a forward pass, as each token arrives) and, once the text is read, settled segments (the
-   Viterbi path).
-4. The readings trail a switch, because the text before it is still in the cache. A second branch asks the same
-   question about the current sentence alone, which turns sooner; each settled switch is moved back to where that
-   reading first favoured the new state, at most 128 tokens.
+3. That reading trails a switch, because the text before it is still in the cache. So three more readers ask the
+   same question about the text since each of the last three sentence starts, with nothing before it in their caches.
+   A new segment may begin only at a sentence start, and while the reader started there is alive, the segment's
+   evidence is the geometric mean of its reading and the main reader's: the fresh reader sees the new text alone,
+   the main reader keeps earlier text that may belong to the same document.
+4. A decoder with sticky transitions, set from a declared typical segment length, gives a live state at every token
+   and, once the text is read, settled segments (the Viterbi path over segment starts and states).
+5. A fifth reader asks about the current sentence alone; each settled switch is moved back to where that reading
+   first favoured the new state, at most 128 tokens.
 
-On documents it had not seen, with the comparison fixed beforehand, 0.875 and 0.865 of tokens got the right state on
-news topics (AG News articles joined end to end with nothing marking the joins; two samples of 12 streams) and 0.799
-and 0.830 on the sections of PubMed abstracts (two samples of 40). Step 4 added 1.4 to 2.6 points on each of the four
-samples. Both branches, read together in one batched pass per step, cost 179 ms per token with four states and 252 ms
-with ten on an RTX 3060, with the convolution kernel below.
+All five readers are stepped together in one batched pass per step. On four sets of documents it had not seen, with
+the comparison and its analysis fixed beforehand, steps 3-4 raised the share of tokens with the right state over steps
+2, 4 and 5 alone on every set: news topics (24 streams of AG News articles joined end to end, nothing marking the
+joins) 0.892 to 0.918; the sections of PubMed abstracts (80) 0.796 to 0.814; whole WikiSection disease articles (12)
+0.744 to 0.764; abstracts rebuilt from sentences of other abstracts (40) 0.770 to 0.810. Step 5 added 1.4 to 2.6 points
+on seven of eight unread samples, and nothing on the whole articles. The five readers cost 312 ms per token with four
+states and 466 ms with ten on an RTX 3060, with the convolution kernel below.
 
 The design the project is working towards reads the model's prediction of the next token once per state, instead of
 asking a question; that emission is weaker so far (`docs/method.md`, `docs/LOG.md`).
