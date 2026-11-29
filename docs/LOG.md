@@ -1387,3 +1387,14 @@ given in this repository's layout and reproduce from the same code.
   entry lower), so the signal points the right way but is too weak against its noise to place switches. Added to
   the question readout's log-probabilities at beta = 0.25 / 0.5 / 1 / 2 (switches at sentence starts, then
   sentence-placed): 0.925 / 0.926 / 0.926 / 0.928 against 0.930 without it. Adds nothing on news.
+- A supervised baseline, by the second session (exploratory, CPU, on the read documents of the fresh-reader
+  confirmation; its scratch script u2_unigram_hmm.py): per-state token counts from labelled text the streams do not
+  use (AG News test articles, the PubMed 20k training split, WikiSection training sections), Viterbi with the declared
+  length, weight 1; three smoothings, one fixed beforehand. News seed 5: 0.926-0.928 (0.919-0.942 with switches only at
+  sentence starts) against the question readout's 0.848, with switches moved earlier 0.865, and fresh readers with
+  that step 0.904; ahead of 0.865 on 9-11 of 12 streams. PubMed 141-180: 0.730-0.769 (0.800-0.816 at sentence starts)
+  against 0.804 and 0.830, not separated. Disease sections (seed-0 tuning): 0.18-0.45 against 0.68-0.69, a threefold
+  spread over smoothings. This is the classical supervised form (topic unigrams with an HMM), using labels Head of
+  State does not: on news topics, word counts from about 373,000 labelled tokens beat the zero-shot readout. It also
+  recognises PubMed conclusions from their own words (0.87-0.90), so the fresh reader's 0.48 there is a limit of the
+  zero-shot reader, not of the text.
