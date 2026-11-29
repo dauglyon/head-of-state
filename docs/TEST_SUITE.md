@@ -184,3 +184,21 @@ the share above 0.9 on shuffled text is under half its share unshuffled, "few sw
 1,000 on shuffled text are no more than its false switches per 1,000 unshuffled; (3) per decoy, the unchanged stream's
 decode over the same window: a decoy flipped the state when decode 4 switches in its window and does not in the
 unchanged stream's, counted with an exact binomial interval; windows holding a true switch are listed and left out.
+
+Fresh and main readers combined, confirmation (declared 2026-11-28, before any of these documents was read; chosen on
+the tuning streams and on the read documents of the fresh-reader confirmation): four sets. News: 24 streams of about
+1,000 tokens built with seed 6 from AG News test articles in none of the seed-0, 2, 3, 4 and 5 streams (28,338
+tokens, 79 switches; different documents, long segments). PubMed: test abstracts 181-260 (seed-0 order; 34,058
+tokens, 259 switches; one document, short segments). Articles: the 12 WikiSection en_disease test articles of the
+`stated_sets.py` confirmation sample, whole (22,038 tokens, 55 switches; one document, long segments). Donor: test
+abstracts 261-300 with each sentence replaced by a same-label sentence from another abstract (301 on, seed 0; 17,043
+tokens, 127 switches; the segment structure of real abstracts, every sentence from a different document). Declared
+lengths 270 / 30 / 184 / 30. H2O-Lightning-4B, frozen settings; the main reader, fresh readers at the last 3 sentence
+starts, the current-sentence readout. Decodes, all but (1) sentence-placed: (1) Viterbi; (4) (1) placed, the
+reference; (5) the (segment start, state) decoder on the main reader alone; (6) the same decoder with a new segment's
+emission, while its fresh reader lives, the normalised geometric mean of the fresh and main readings (product rule,
+Kirchhoff & Bilmes 1999, eq. 1; no parameter); (7) the fresh reading alone. Primary: (6) against (4) on each set.
+Pre-stated readings outside the family: (5) against (4), and (6) against (5) (do the fresh readers add; little power
+on PubMed at this size, so a miss there does not show they add nothing). Readings by kind of start on every set: the
+main and fresh readers' probability of the new state after a true switch, and the fresh reader's deficit at sentence
+starts with no switch (`experiments/confirm_mix.py`; a second session fixes the analysis before the run).
