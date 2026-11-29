@@ -215,3 +215,11 @@ segments); and the main reader on results -> conclusions, donor minus PubMed (be
 needs the same study; above -0.10 throughout: the order of sections is enough). Expected beforehand from the read
 news documents: the product rule has more false switches than (4) there, so an established gain on news may be a
 trade.
+
+Implementation equivalence for the combined confirmation (fixed 2026-11-29 by the second session before its records
+existed; `/tmp/hos-stats/k8_impl_check.py`, sha256 starting f5788b16404e3f1c): the records of `experiments/impl_check.py`
+(two one-by-one articles and ten PubMed abstracts with a results -> conclusions switch, re-read batched) against their
+one-by-one records. Equivalent for this confirmation only if decodes 4 and 6 give the same label on at least 98% of
+tokens on each set, and the main reader's mean probability of the new state on tokens 8-31 after results ->
+conclusions differs by less than 0.02. Otherwise the donor-against-PubMed reading is reported as unreadable, and the
+donor and articles results as holding for the batched readers.
