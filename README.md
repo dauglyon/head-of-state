@@ -38,7 +38,8 @@ the method reads.
 On documents it had not seen, with the comparison fixed beforehand, 0.875 and 0.865 of tokens got the right state on
 news topics (AG News articles joined end to end with nothing marking the joins; two samples of 12 streams) and 0.799
 and 0.830 on the sections of PubMed abstracts (two samples of 40). Step 4 added 1.4 to 2.6 points on each of the four
-samples. Both branches together cost 213-219 ms per token with four or five states on an RTX 3060.
+samples. Both branches, read together in one batched pass per step, cost 179 ms per token with four states and 252 ms
+with ten on an RTX 3060, with the convolution kernel below.
 
 The design the project is working towards reads the model's prediction of the next token once per state, instead of
 asking a question; that emission is weaker so far (`docs/method.md`, `docs/LOG.md`).

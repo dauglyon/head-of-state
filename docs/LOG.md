@@ -1498,3 +1498,6 @@ given in this repository's layout and reproduce from the same code.
   its records exist re-reads two one-by-one articles and ten PubMed abstracts batched (`experiments/impl_check.py`):
   equivalent if decodes 4 and 6 agree on at least 98% of token labels and the main reader's probability of the new
   state after results -> conclusions differs by under 0.02.
+- The tool's default readout with both readers batched (`head_of_state.batched`, used by `head_of_state.cli` when the
+  text fits in the cache): demo settled 0.910, unchanged; 179 ms per token with 4 states and 252 with 10 (first 400
+  tokens of a seed-0 stream, with the causal_conv1d kernel), against 213-219 ms one by one without the kernel.

@@ -50,6 +50,15 @@ def emission_rows(state_logp: list[list[float]], n_tokens: int) -> np.ndarray:
     return e / e.sum(1, keepdims=True)
 
 
+def batched_readings(readers, ids, model):
+    """[T, K] state probabilities per reader, all readers stepped together (head_of_state.batched)."""
+    from .batched import step
+    for r in readers:
+        r.reset()
+    rows = [step(model, readers, t) for t in ids]
+    return [np.exp(np.asarray([row[i] for row in rows], dtype=np.float64)) for i in range(len(readers))]
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
     ap.add_argument("--model", default=DEFAULT_MODEL,
@@ -97,10 +106,14 @@ def main():
     if a.readout == "question":
         from .h2o import H2OReader, TargetedH2OReader
         from .refine import refine_switches
-        e = question_readings(H2OReader(model, tok, states, unit=UNIT, **QUESTION), ids)
-        q = question_readings(TargetedH2OReader(model, tok, states, span_kind="sentence", **QUESTION,
-                                                question_text="Which option describes the current sentence?",
-                                                option_names=[f"s{i + 1}" for i in range(len(states))]), ids)
+        qr = H2OReader(model, tok, states, unit=UNIT, **QUESTION)
+        sr = TargetedH2OReader(model, tok, states, span_kind="sentence", **QUESTION,
+                               question_text="Which option describes the current sentence?",
+                               option_names=[f"s{i + 1}" for i in range(len(states))])
+        if len(qr.head_ids) + len(ids) + 512 < QUESTION["max_ctx"]:
+            e, q = batched_readings([qr, sr], ids, model)       # both readers in one pass per step
+        else:                                                    # long text: one by one, with re-anchoring
+            e, q = question_readings(qr, ids), question_readings(sr, ids)
         settled = refine_switches(settled_labels(e, pos, a.segment_length), q)
         saved = {"readings": e.tolist(), "sentence_readings": q.tolist()}
     else:
