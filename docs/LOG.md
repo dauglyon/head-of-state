@@ -1435,3 +1435,15 @@ given in this repository's layout and reproduce from the same code.
   inside news stretches (17): the settled labels switch at 3 of them where the unchanged stream does not (exact 95%
   interval 0.04-0.43), and the reverse once; the surrounding state's probability drops from 0.754 before a decoy to
   0.550 on it. In two of the three flips the reader was already unsure before the decoy (0.42, 0.40).
+- bfloat16 noise in what the decoder uses (`branch_reader.py check`): summed over one 29-token sentence, the
+  difference between two states' log-likelihoods differs between streaming (one token at a time) and one full pass by
+  up to 0.780 nats (mean 0.465 over the 6 pairs), while the full-pass differences themselves are 0.305-2.369. The two
+  paths' errors do not cancel between states: on this model in bfloat16 the arithmetic adds noise about the size of the
+  per-sentence state evidence of the next-token emission. Not yet measured: which path is nearer the exact value
+  (float32 does not fit on the 12 GB card), and whether feeding each sentence as one chunk narrows the gap.
+- Branch reader with the live decoder's state written into the stream (`branch_reader.py run --feedback`, seed-0 news):
+  0.483 · 4/21 · 0.3, against 0.627 · 5/21 · 0.8 without feedback; evidence for the true state +0.059 nats per token
+  (+0.046 without). The live decoder wrote 11, 9 and 14 statements in streams with 7, 5 and 9 true switches, mostly
+  alternating between world and business, and each wrong statement shaped what followed. Fed back live, wrong labels do
+  compound here, unlike the finished-stream labels of the boundary test (an upper bound, as noted). Not pursued in this
+  form.

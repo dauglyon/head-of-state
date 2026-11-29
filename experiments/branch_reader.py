@@ -111,7 +111,7 @@ def check():
     full0 = np.asarray([float(lp0[h - 1 + t, ids[t]]) for t in range(len(ids))])
     d0 = np.abs(full0 - plain)
     print(f"plain: max |streamed - full pass| over {len(ids)} tokens = {d0.max():.4f}, mean {d0.mean():.4f}")
-    worst, diffs = 0.0, []
+    worst, diffs, fulls = 0.0, [], []
     for k in range(rd.K):
         seq = rd.opening + ids[:last] + rd.stmt[k] + ids[last:]
         with torch.no_grad():
@@ -119,10 +119,18 @@ def check():
         lp = torch.log_softmax(lg, -1)
         a = len(rd.opening) + last + len(rd.stmt[k])
         full = [float(lp[a - 1 + i, ids[last + i]]) for i in range(len(ids) - last)]
+        fulls.append(full)
         dk = np.abs(np.asarray(full) - rows[last:, k]); diffs.append(dk)
         worst = max(worst, float(dk.max()))
     print(f"branches at sentence start {last}: max |streamed - full pass| over {len(ids) - last} tokens x {rd.K} states"
           f" = {worst:.4f}, mean {np.concatenate(diffs).mean():.4f}")
+    # what the decoder uses: differences between two states' log-probabilities summed over the sentence
+    F = np.asarray(fulls).sum(1); S = rows[last:].sum(0)
+    pair = [(j, k) for j in range(rd.K) for k in range(j + 1, rd.K)]
+    err = [abs((F[j] - F[k]) - (S[j] - S[k])) for j, k in pair]
+    print(f"summed over the sentence, state j minus state k: streamed vs full pass differ by at most {max(err):.4f}"
+          f" nats (mean {np.mean(err):.4f}); the full-pass differences themselves span "
+          f"{min(abs(F[j] - F[k]) for j, k in pair):.3f}-{max(abs(F[j] - F[k]) for j, k in pair):.3f}")
 
 
 def run(name, seed, feedback=False):
