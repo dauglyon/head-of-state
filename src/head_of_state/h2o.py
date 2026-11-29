@@ -50,6 +50,30 @@ class H2OReader(UnitReader):
 
 
 
+def _catalogue(names, shown, descs) -> str:
+    return "options:\n" + "\n".join(f"{string.ascii_uppercase[i]}) {shown[i]}: {descs[i]}" for i in range(len(names)))
+
+
+@dataclass
+class CatalogueH2OReader(H2OReader):
+    """The question readout with its options listed once before the record, in the cached instruction, and only the
+    question after the text: the catalogue layout of the next-token readout (next_token.PER_STATE_HEAD), applied to
+    the question. The per-token branch shrinks to the question and "Answer:" (the options were most of it). One option
+    ordering only, since the ordering is now fixed in the cache."""
+
+    def _template(self) -> tuple[str, str]:
+        if self.rotations != 1:
+            raise ValueError("the catalogue layout fixes one option ordering: rotations must be 1")
+        cat = _catalogue(self.names, self.names, [self.states[n] for n in self.names])
+        msgs = [{"role": "system", "content": H2O_SYSTEM}, {"role": "user", "content": cat + "\n\nrecord: " + _SPLIT}]
+        text = self.tok.apply_chat_template(msgs, tokenize=False, add_generation_prompt=True, enable_thinking=False)
+        head, rest = text.split(_SPLIT)
+        return head, rest + "Answer:"
+
+    def _question(self, shift: int) -> str:
+        return "\nquestion: " + H2O_QUESTION.format(unit=self.unit)
+
+
 @dataclass
 class TargetedH2OReader(H2OReader):
     """H2O format with the text to judge as its own part of the record (Jev documentation: state the exact
@@ -176,4 +200,24 @@ class TargetedH2OReader(H2OReader):
         return logp.exp()
 
 
-__all__ = ["H2OReader", "TargetedH2OReader", "DEFAULT_UNIT"]
+@dataclass
+class CatalogueTargetedH2OReader(TargetedH2OReader):
+    """TargetedH2OReader with its options listed once before the record (see CatalogueH2OReader)."""
+
+    def _template(self) -> tuple[str, str]:
+        if self.rotations != 1 or self.decompose or self.record_format != "text":
+            raise ValueError("the catalogue layout supports one ordering, one choice question and the text record")
+        shown = self.option_names or self.names
+        cat = _catalogue(self.names, shown, [self._desc(self.states[n]) for n in self.names])
+        msgs = [{"role": "system", "content": H2O_SYSTEM},
+                {"role": "user", "content": cat + "\n\nrecord: text so far:\n" + _SPLIT}]
+        text = self.tok.apply_chat_template(msgs, tokenize=False, add_generation_prompt=True, enable_thinking=False)
+        head, rest = text.split(_SPLIT)
+        self._tail_text = rest + "Answer:"
+        return head, self._tail_text
+
+    def _options(self, shift: int) -> str:
+        return "\nquestion: " + self.question_text
+
+
+__all__ = ["H2OReader", "TargetedH2OReader", "CatalogueH2OReader", "CatalogueTargetedH2OReader", "DEFAULT_UNIT"]

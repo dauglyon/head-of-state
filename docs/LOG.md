@@ -1481,3 +1481,20 @@ given in this repository's layout and reproduce from the same code.
   either fix; letter log-probabilities differ from one by one by at most 0.13, the main reader's likeliest state
   agrees on every token. The combined confirmation's articles 6-12 and donor set are read this way (records marked
   "batched"); each document's decodes come from one implementation, so the per-document comparisons are unaffected.
+- Combined-reader confirmation, whole articles (12 WikiSection test articles, 22,038 tokens, 55 switches; k7). (1)
+  0.748 · 42/55 · 4.5; (4) reference 0.744 · 46/55 · 4.3; (5) start-state decoder 0.753 · 47/55 · 3.0; (6) product
+  rule 0.764 · 44/55 · 3.0; (7) fresh alone 0.745 · 44/55 · 3.1. Primary, (6) against (4): +0.019 [+0.003, +0.034],
+  exact p 0.044, 10 articles better and 2 worse; open. With PubMed established (p 0.0009), news (0.023) and articles
+  (0.044) are both established if the donor set passes at p <= 0.0167, and neither if it does not. Readings: the
+  decoder change alone +0.008, supported here (false switches 95 -> 67); the fresh readers on top +0.011, not
+  supported. Moving switches earlier gives no accuracy gain on whole articles (-0.003), the first of seven unread
+  samples where it gives none, though it still places more true switches (42 -> 46). Inside an article a restarted
+  reader stays behind through 64 tokens (-0.37 at tokens 0-7, -0.14 at 32-63), and at a section boundary it gains
+  nothing (+0.03): the earlier text of the same article keeps helping.
+- Implementation of the confirmation's readings: articles 1-8 and every news and PubMed record were read one by one;
+  articles 10-12 and the donor set with experiments/batched_readers.py and the causal_conv1d kernel; article 9 has a
+  one-by-one sentence record and a batched fresh record (the run was stopped between its two writes). An earlier
+  entry and message put the split at 5 and 7; the records' flags are right. A check fixed by the second session before
+  its records exist re-reads two one-by-one articles and ten PubMed abstracts batched (`experiments/impl_check.py`):
+  equivalent if decodes 4 and 6 agree on at least 98% of token labels and the main reader's probability of the new
+  state after results -> conclusions differs by under 0.02.
