@@ -202,3 +202,16 @@ Pre-stated readings outside the family: (5) against (4), and (6) against (5) (do
 on PubMed at this size, so a miss there does not show they add nothing). Readings by kind of start on every set: the
 main and fresh readers' probability of the new state after a true switch, and the fresh reader's deficit at sentence
 starts with no switch (`experiments/confirm_mix.py`; a second session fixes the analysis before the run).
+Its analysis, fixed by the second session before any record existed (`/tmp/hos-stats/k7_confirm_mix.py`, sha256
+starting 2dcd14e91b073ce9; the decode code pinned as git blobs: confirm_mix.py f0433266, restart_segmental.py a81c0ce7,
+confirm_sentence.py 5a3a3add, settle.py 0ec37606, decoders.py 5fdc4191): the primary family as declared, sign-flip
+per set, Holm at 5% across the four; guards against (4) with tolerance m = max(1, round(0.05 x true switches)), an
+improvement only if established and both guards hold. Readings, each supported only when its by-document interval
+excludes zero on the stated side: (5) minus (4); (6) minus (5); four predictions from the read documents (news,
+fresh minus main after a switch, above zero; PubMed methods -> results above zero; results -> conclusions below zero;
+every set, starts with no switch, tokens 0-7, below zero); the confound pattern of (7) minus (5) over the four sets
+(above zero on news and donor only: the earlier text being another document; on news and articles only: long
+segments); and the main reader on results -> conclusions, donor minus PubMed (below zero: recognising conclusions
+needs the same study; above -0.10 throughout: the order of sections is enough). Expected beforehand from the read
+news documents: the product rule has more false switches than (4) there, so an established gain on news may be a
+trade.
