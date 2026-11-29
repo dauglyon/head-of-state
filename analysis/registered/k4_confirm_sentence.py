@@ -24,7 +24,7 @@ import json, os, sys
 from math import comb
 from pathlib import Path
 import numpy as np
-sys.path.insert(0, "/tmp/hos-stats"); sys.path.insert(0, "experiments")
+from pathlib import Path as _P; _R = _P(__file__).resolve(); sys.path.insert(0, str(_R.parent)); sys.path.insert(0, str(_R.parents[2] / "experiments"))
 os.environ.setdefault("H2O_LIGHTNING_PATH", os.path.expanduser("~/work/h2o-lightning/h2o-lightning-4b"))
 import confirm_sentence as cs
 import joined_documents as jd

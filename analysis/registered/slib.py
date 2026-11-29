@@ -12,7 +12,7 @@ from head_of_state.decoders import probs
 from head_of_state.settle import settled_labels, smoothed_estimated
 
 R = Path("experiments/runs")
-CACHE = Path("/tmp/hos-stats/cache")
+CACHE = Path(__file__).resolve().parent / ".cache"
 SETS = {
     "ag0": ("joined/ag_news.jsonl", 270.0), "wk0": ("joined/wikisection.jsonl", 441.0), "im0": ("joined/imdb.jsonl", 274.0),
     "ag2": ("joined/ag_news_seed2.jsonl", 270.0), "wk2": ("joined/wikisection_seed2.jsonl", 441.0),

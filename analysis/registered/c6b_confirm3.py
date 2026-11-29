@@ -12,7 +12,7 @@ usage: c6b_confirm3.py <question.jsonl> <catalogue.jsonl> <instruction.jsonl> [d
 import json, sys
 from math import comb
 import numpy as np
-sys.path.insert(0, "/tmp/hos-stats")
+from pathlib import Path as _P; _R = _P(__file__).resolve(); sys.path.insert(0, str(_R.parent))
 from slib import sticky, viterbi, segment_table, stats, boot, ci, signflip_p
 from head_of_state.decoders import probs
 from head_of_state.settle import settled_labels

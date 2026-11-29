@@ -1,5 +1,10 @@
-efddad5a96da2cbccffaaaac8ea5bf32aa411cf1bfa028dd3d6616bf2f3ef211  c6b_confirm3.py
-0f87f45726f8d186ac8182b609fb47373e3b4dfcf41ff2619b2ca886c46c4770  k3_confirm_combined.py
-ee930368976b55338c898bbe50a33f03a5c122d07f75c1907e5ba3409e34df2a  k4_confirm_sentence.py
-89b6b2c1200ddae610eade1a1a585388c8fcdb63d91b5b02d298dc78de3885da  k5_confirm_fresh.py
-5494a2a4375ee990695f48feeafc6603ddb4d61205fd2e379f1a6203fd8a8068  slib.py
+efddad5a96da2cbccffaaaac8ea5bf32aa411cf1bfa028dd3d6616bf2f3ef211  c6b_confirm3.py  (as fixed, before the path change)
+0f87f45726f8d186ac8182b609fb47373e3b4dfcf41ff2619b2ca886c46c4770  k3_confirm_combined.py  (as fixed, before the path change)
+ee930368976b55338c898bbe50a33f03a5c122d07f75c1907e5ba3409e34df2a  k4_confirm_sentence.py  (as fixed, before the path change)
+89b6b2c1200ddae610eade1a1a585388c8fcdb63d91b5b02d298dc78de3885da  k5_confirm_fresh.py  (as fixed, before the path change)
+5494a2a4375ee990695f48feeafc6603ddb4d61205fd2e379f1a6203fd8a8068  slib.py  (as fixed, before the path change)
+5ac69feda82b38c9fbbd0186d8a3e5b4dd9c48ea92662a538bbbacd45e714844  c6b_confirm3.py  (this copy)
+7de08c5fbd4ee2c088813f7a47f3f0ac72b73fee36f7a9ea83cfc500293eb6b4  k3_confirm_combined.py  (this copy)
+0aa5bc9986d2d4eb7cd1d199c6568b317bbed6e95612873eda9254dda8ac8ae1  k4_confirm_sentence.py  (this copy)
+2af69b35f9dda379519929006586778474cc2ed545f6f0945ee52c3cd4443a96  k5_confirm_fresh.py  (this copy)
+548f96f5137854a5b3ea8de49f1a1c60bb6e7acf05e933a4c28c5f150947bb61  slib.py  (this copy)

@@ -20,7 +20,7 @@ import json, sys
 from math import comb
 from pathlib import Path
 import numpy as np
-sys.path.insert(0, "/tmp/hos-stats"); sys.path.insert(0, "experiments")
+from pathlib import Path as _P; _R = _P(__file__).resolve(); sys.path.insert(0, str(_R.parent)); sys.path.insert(0, str(_R.parents[2] / "experiments"))
 import combine_readouts as cr
 from slib import segment_table, stats, boot, ci, signflip_p
 from head_of_state.settle import settled_labels
