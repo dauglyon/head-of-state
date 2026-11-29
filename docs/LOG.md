@@ -1501,3 +1501,10 @@ given in this repository's layout and reproduce from the same code.
 - The tool's default readout with both readers batched (`head_of_state.batched`, used by `head_of_state.cli` when the
   text fits in the cache): demo settled 0.910, unchanged; 179 ms per token with 4 states and 252 with 10 (first 400
   tokens of a seed-0 stream, with the causal_conv1d kernel), against 213-219 ms one by one without the kernel.
+- The question readout's options listed once before the record (`experiments/catalogue_question.py`, tuning; results/
+  catalogue_question.md). With only the question after the text (40-token branch) it is fast (111-117 ms per token,
+  both readers) and much worse: with switches moved earlier, news 0.659 against 0.895, disease sections 0.300 against
+  0.690, PubMed (11 of 40) 0.761 against 0.802; the letters' meanings are thousands of tokens back. With the letters
+  and state names repeated after the question (descriptions still only at the top): news 0.918 · 17/21 · 2.3 at 131
+  ms per token, disease sections 0.734 · 5/8 · 4.7 at 151 ms, against the current layout's 0.895 · 16/21 · 2.9 at 179
+  ms and 0.690 · 5/8 · 4.5 at 252 ms. Better and faster on both; PubMed next.

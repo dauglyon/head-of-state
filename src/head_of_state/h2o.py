@@ -59,7 +59,9 @@ class CatalogueH2OReader(H2OReader):
     """The question readout with its options listed once before the record, in the cached instruction, and only the
     question after the text: the catalogue layout of the next-token readout (next_token.PER_STATE_HEAD), applied to
     the question. The per-token branch shrinks to the question and "Answer:" (the options were most of it). One option
-    ordering only, since the ordering is now fixed in the cache."""
+    ordering only, since the ordering is now fixed in the cache. names_in_question repeats the letters and state names
+    (not the descriptions) after the question."""
+    names_in_question: bool = False
 
     def _template(self) -> tuple[str, str]:
         if self.rotations != 1:
@@ -71,7 +73,10 @@ class CatalogueH2OReader(H2OReader):
         return head, rest + "Answer:"
 
     def _question(self, shift: int) -> str:
-        return "\nquestion: " + H2O_QUESTION.format(unit=self.unit)
+        q = "\nquestion: " + H2O_QUESTION.format(unit=self.unit)
+        if self.names_in_question:
+            q += "\noptions:\n" + "\n".join(f"{string.ascii_uppercase[i]}) {n}" for i, n in enumerate(self.names))
+        return q
 
 
 @dataclass
@@ -203,6 +208,7 @@ class TargetedH2OReader(H2OReader):
 @dataclass
 class CatalogueTargetedH2OReader(TargetedH2OReader):
     """TargetedH2OReader with its options listed once before the record (see CatalogueH2OReader)."""
+    names_in_question: bool = False
 
     def _template(self) -> tuple[str, str]:
         if self.rotations != 1 or self.decompose or self.record_format != "text":
@@ -217,7 +223,11 @@ class CatalogueTargetedH2OReader(TargetedH2OReader):
         return head, self._tail_text
 
     def _options(self, shift: int) -> str:
-        return "\nquestion: " + self.question_text
+        q = "\nquestion: " + self.question_text
+        if self.names_in_question:
+            shown = self.option_names or self.names
+            q += "\noptions:\n" + "\n".join(f"{string.ascii_uppercase[i]}) {n}" for i, n in enumerate(shown))
+        return q
 
 
 __all__ = ["H2OReader", "TargetedH2OReader", "CatalogueH2OReader", "CatalogueTargetedH2OReader", "DEFAULT_UNIT"]

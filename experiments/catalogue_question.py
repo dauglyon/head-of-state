@@ -52,7 +52,7 @@ def old_records(label):
             {r["id"]: r for r in map(json.loads, jd.out_file(name, 0, "sentence").open())})
 
 
-def run():
+def run(names=False):
     import torch
     from transformers import AutoModelForCausalLM
     from head_of_state.batched import step
@@ -64,11 +64,13 @@ def run():
     OUT.mkdir(parents=True, exist_ok=True)
     for label in SETS:
         states, unit, docs = documents(label, tok)
-        q = CatalogueH2OReader(model, tok, states, unit=unit, **FROZEN)
-        s = CatalogueTargetedH2OReader(model, tok, states, span_kind="sentence", **FROZEN,
+        if names and label == "pubmed" and "--pubmed" not in sys.argv:
+            continue
+        q = CatalogueH2OReader(model, tok, states, unit=unit, names_in_question=names, **FROZEN)
+        s = CatalogueTargetedH2OReader(model, tok, states, span_kind="sentence", names_in_question=names, **FROZEN,
                                        question_text="Which option describes the current sentence?",
                                        option_names=[f"s{i + 1}" for i in range(len(states))])
-        f = OUT / f"{SETS[label][0]}.jsonl"
+        f = OUT / f"{SETS[label][0]}{'_names' if names else ''}.jsonl"
         done = {json.loads(l)["id"] for l in f.open()} if f.exists() else set()
         with f.open("a") as out:
             for d in docs:
@@ -94,7 +96,7 @@ def report():
     print("Tuning documents. Cells: token accuracy · switches placed within 16 tokens · false switches per 1,000 "
           "tokens. Decode (4) moves each switch earlier by the current-sentence reading.\n")
     print("| Documents | current layout (1) | current layout (4) | catalogue layout (1) | catalogue layout (4) | "
-          "catalogue cost, ms per token (both readers) |\n|---|---|---|---|---|---|")
+          "catalogue cost, ms per token (both readers) | names in the question (4) | its cost |\n|---|---|---|---|---|---|---|---|")
     for label, (name, L) in SETS.items():
         f = OUT / f"{name}.jsonl"
         if not f.exists():
@@ -112,9 +114,19 @@ def report():
             tokens += r["q"]["n_tokens"]; secs += r["seconds"]
         cell = lambda c: (f"{pool(c, tokens)['accuracy']:.3f} · {sum(x['match'][16] for x in c)}/{sum(x['true_b'] for x in c)}"
                           f" · {1000 * sum(x['pred_b'] - x['match'][16] for x in c) / tokens:.1f}")
+        extra = " | | "
+        fn = OUT / f"{name}_names.jsonl"
+        if fn.exists():
+            c4, t2, s2 = [], 0, 0.0
+            for r in map(json.loads, fn.open()):
+                p, pos = probs(r["q"], rotations=1); qq, _ = probs(r["s"], rotations=1)
+                c4.append(stream_counts(place(settled_labels(p, pos, L), qq), p, r["q"]["gold"], pos))
+                t2 += r["q"]["n_tokens"]; s2 += r["seconds"]
+            extra = (f" | {pool(c4, t2)['accuracy']:.3f} · {sum(x['match'][16] for x in c4)}/{sum(x['true_b'] for x in c4)} · "
+                     f"{1000 * sum(x['pred_b'] - x['match'][16] for x in c4) / t2:.1f} | {1000 * s2 / t2:.0f} |")
         print(f"| {label} ({len(new)}) | " + " | ".join(cell(cells[k]) for k in ("o1", "o4", "n1", "n4"))
-              + f" | {1000 * secs / tokens:.0f} |")
+              + f" | {1000 * secs / tokens:.0f}" + extra)
 
 
 if __name__ == "__main__":
-    run() if sys.argv[1] == "run" else report()
+    run("--names" in sys.argv) if sys.argv[1] == "run" else report()
