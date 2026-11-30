@@ -1800,3 +1800,8 @@ given in this repository's layout and reproduce from the same code.
   record is a stream with no markers between parts ... a change can happen at any word"; B, A plus "answer for the last
   few words only ... from what those words themselves say ... not from what most of the record is about".
   Doctor-patient: none 0.785 · 77/355, A 0.807 · 98/355, B 0.829 · 98/355. CoAuthor: 0.721 / 0.722 / 0.723, no change.
+- CoAuthor with descriptions that name a cue (`experiments/coauthor_descriptions.py`, guide B; tuning): "person ... may have
+  typos ... uneven phrasing", "model ... fluent, polished and free of typos". The readings move but barely separate:
+  P(model) 0.830 on GPT-3's tokens, 0.778 on the person's; accuracy 0.324 (always person 0.72). Dividing each reading by
+  the stream's own running or overall mean reading (no labels): 0.403 / 0.484. The question cannot read authorship in
+  this model, under any wording tried.

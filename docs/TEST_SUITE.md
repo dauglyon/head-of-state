@@ -253,3 +253,13 @@ the joined news articles, WikiSection sections, AMI agenda items, WikiSection en
 what the tool can do: short runs are a requirement it does not yet meet, not a reason to drop a set ("It's not that it
 shouldn't be able to handle short runs"). The sentence-based results above were confirmed on sets that no longer
 qualify and need re-testing on token-level sets.
+
+Instructions in the cached prompt, confirmation (declared 2026-11-30, before any of these documents was read): the 19
+two-speaker encounters of the ACI-Bench valid split, turns joined with one space (never read by any run). H2O-Lightning-4B,
+H2OReader with the frozen settings and unit "the last few words", a reading at every token, two readers stepped
+together: (N) no guide; (G) guide B of `experiments/guide_variants.py` before the record. Decoded with Viterbi and the
+per-state mean run lengths measured on ACI train 1-40 (doctor 32.6, patient 13.4 tokens). Primary: (G) against (N),
+token accuracy by encounter, sign-flip; guards on changes found and false changes with the 5% tolerance. Readings: both
+against always "doctor"; changes found by run length. Chosen on the 8 test1 encounters 31-38 (0.785 -> 0.829)
+(19 encounters, 23,969 tokens, 925 speaker changes; `experiments/confirm_guide.py`; a second session fixes the analysis
+before any record is read).
