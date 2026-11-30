@@ -1700,3 +1700,14 @@ given in this repository's layout and reproduce from the same code.
   runs are a requirement, not a reason to exclude a set. The doctor-patient transcripts without line breaks (2026-11-26:
   0.793 against 0.734 for always "doctor", 67 of 355 changes placed) are a valid test the tool fails, not out of scope.
   Next: those encounters read at every token, with activations for the direction read (`experiments/aci_every_token.py`).
+- Directions as evidence, not only as a placer (second session, exploratory, CPU; its g7_directions_as_evidence.py).
+  Layer-20 class means fitted on the other documents' own top answers (no labels); each token's direction probabilities
+  used as the decoder's emissions alone ("internal") or multiplied with the question readings and renormalised ("both");
+  Viterbi with the declared length, no placing, no sentences, one reader. "both" against the question alone: PubMed
+  141-180 0.842 against 0.804 (38 of 38 changed abstracts better), PubMed after 300 0.809 against 0.780 (old layout),
+  news seed 7 0.875 against 0.822 (old) and 0.911 against 0.868 (new), cut 0.905 against 0.872 (old; the two-reader
+  sentence-based decode A 0.903) and 0.885 against 0.833 (new, 26 of 36 changes placed against 11), news seeds 0 / 2
+  0.895 / 0.885 against 0.865 / 0.874, whole wiki articles 0.706 against 0.675. "internal" alone finds more true changes
+  but with more false ones, and fails on ten similar states (0.400). Needs unlabelled text read with the same states
+  first (2-5 thousand tokens by the pool curve). Next: score it on the doctor-patient transcripts; then a confirmation
+  against the question alone, one reader in both arms, on unread documents and a token-level set.
