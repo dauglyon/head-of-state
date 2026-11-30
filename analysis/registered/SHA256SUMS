@@ -14,3 +14,5 @@ ee930368976b55338c898bbe50a33f03a5c122d07f75c1907e5ba3409e34df2a  k4_confirm_sen
 902ce0c51520d357b03165bfe66d19e058cb620b0cb6dc19bcc3fa374dc7b1f1  k7_confirm_mix.py  (this copy)
 f5788b16404e3f1cb5f0779d69fc443e54a7b91137dd8819a4ba3352086f7ae5  k8_impl_check.py  (as fixed, before the path change)
 50f0f0c2642cb83910cdc301d77b592c5eb8d5dcfa2953af56df7b1377f3b2a6  k8_impl_check.py  (this copy)
+46081a451b55878a1e58fb0b8383bd4b9a524aba4bdf9034580bfe1dc755ff7f  k9_confirm_fast.py  (as fixed, before the path change)
+26940f688c00b0932b448408c6947676848e538043e45c435847d30d86e5f2ec  k9_confirm_fast.py  (this copy)

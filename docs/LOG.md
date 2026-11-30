@@ -1627,3 +1627,13 @@ given in this repository's layout and reproduce from the same code.
   reader in float16 on seed-0 news, against its bfloat16 0.627.
 - Saved for the second session's label-free fits (`experiments/activations.py`): H2O-Lightning's residual stream after
   layers 6-28 on news seeds 0 and 2, the wiki_articles tuning articles and PubMed 141-180, 1.6 GB (not committed).
+- Faster two-reader confirmation, complete (k9). PubMed (40 unread abstracts, 129 switches): (A) old default 0.794 ·
+  81/129 · 5.0; (B) faster method 0.833 · 92/129 · 3.1; (C) lag-aware 0.838 · 94/129 · 2.9. (B) against (A) +0.039
+  [+0.022, +0.058], p 0.0001: established, an improvement (11 more switches placed, false switches 85 -> 53). Family:
+  PubMed established; news (+0.020, p 0.21) and cut (-0.038, p 0.042 against 0.025) not established. The lag-aware
+  decoder adds on news and cut by the pre-stated reading, not on PubMed (+0.005). What can be claimed: where states
+  change at sentence starts the faster method is at least as good and on PubMed better; where they change inside
+  sentences the evidence points to a loss in switch placement (12 of 30 against 19 of 30) that 12 streams could not
+  establish. It does not replace the old default without loss. Stated with the result: run() changed after the
+  analysis was fixed (two two-row passes from news stream 6 on); the fused step is new since k7; the records do not
+  measure either method's speed alone. (results/confirm_fast.md)
