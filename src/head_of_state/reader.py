@@ -437,13 +437,15 @@ def score(readings: list[Reading], gold: list[int]) -> dict:
 
 
 # ------------------------------------------------------------------ fixed-lag Viterbi
-def sticky_transition(K: int, seg_len: float, gap: int = 1) -> np.ndarray:
-    """Transition between two readings `gap` tokens apart, for a chain that stays with probability
-    1 - 1/L per token (L = declared segment length in tokens) and spreads the rest evenly: the per-token
-    matrix raised to the power `gap`. Raising the per-token chain, rather than putting 1/(L/gap) into
-    one step, keeps it sticky when segments are shorter than a few readings."""
-    stay = 1.0 - 1.0 / max(seg_len, 1.0 + 1e-9)
-    A = np.full((K, K), (1.0 - stay) / (K - 1))
+def sticky_transition(K: int, seg_len, gap: int = 1) -> np.ndarray:
+    """Transition between two readings `gap` tokens apart, for a chain that stays in state k with probability
+    1 - 1/L_k per token and spreads the rest evenly over the other states: the per-token matrix raised to the
+    power `gap`. seg_len is one declared segment length in tokens for every state, or one per state. Raising
+    the per-token chain, rather than putting 1/(L/gap) into one step, keeps it sticky when segments are shorter
+    than a few readings."""
+    L = np.broadcast_to(np.maximum(np.asarray(seg_len, dtype=np.float64), 1.0 + 1e-9), (K,))
+    stay = 1.0 - 1.0 / L
+    A = np.repeat(((1.0 - stay) / (K - 1))[:, None], K, axis=1)
     np.fill_diagonal(A, stay)
     return np.linalg.matrix_power(A, max(int(gap), 1))
 
