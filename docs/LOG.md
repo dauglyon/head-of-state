@@ -1711,3 +1711,8 @@ given in this repository's layout and reproduce from the same code.
   but with more false ones, and fails on ten similar states (0.400). Needs unlabelled text read with the same states
   first (2-5 thousand tokens by the pool curve). Next: score it on the doctor-patient transcripts; then a confirmation
   against the question alone, one reader in both arms, on unread documents and a token-level set.
+- A second reader of the last W tokens instead of the current sentence (`experiments/token_window.py`, read cut set,
+  results/token_window.md): moving the one-reader Viterbi switches earlier, W = 16 gives 0.887 · 23/36 · 3.1 and W = 32
+  0.892 · 22/36 · 2.9, against 0.872 · 18/36 not moved and 0.903 · 24/36 with the current-sentence reader. It recovers
+  about two thirds of the sentence reader's gain; one reader with the layer-20 directions multiplied into its evidence
+  (0.905 · 28/36) does better at half the cost, so the second reader is not pursued.
