@@ -1,6 +1,6 @@
 """Ask for the state and for where the most recent part begins at every token, as two questions about the same record.
 
-    H2O_LIGHTNING_PATH=<checkout> uv run python -I experiments/ask_every_token.py run --options 8|16
+    H2O_LIGHTNING_PATH=<checkout> uv run python -I experiments/ask_every_token.py run
     uv run python -I experiments/ask_every_token.py report        # results/ask_every_token.md
 
 The model card serves several questions about one record as separate branches off the shared record, run together
@@ -32,50 +32,70 @@ from scored_runs import FROZEN  # noqa: E402
 
 OUT = RUNS / "ask_every_token"
 AFTER = 64
-N = int(sys.argv[sys.argv.index("--options") + 1]) if "--options" in sys.argv else 8
+NS = (8, 16)                                   # option counts, asked together
 SETS = ("ag_news", "wikisection")
 
 
+def needed(lab, T):
+    """Tokens at which placement readings are used: the AFTER tokens after each switch, before the next."""
+    sw = [t for t in range(1, T) if lab[t] != lab[t - 1]]
+    out = set()
+    for i, s in enumerate(sw):
+        out.update(range(s, min(s + AFTER, sw[i + 1] if i + 1 < len(sw) else T)))
+    return out
+
+
 def run():
+    """Only what placement needs: the state readings are the saved ones (jd.out_file, the same reader and settings);
+    the text is fed in chunks between the tokens where a placement reading is used, and there both option counts are
+    asked as two rows of one pass."""
     import torch
     from transformers import AutoModelForCausalLM
+    from head_of_state.decoders import probs
     from head_of_state.h2o import H2OReader
     from head_of_state.harness import tokens_and_gold
+    from head_of_state.settle import settled_labels
     tok = jd.tokenizer()
     model = AutoModelForCausalLM.from_pretrained(os.environ.get("H2O_LIGHTNING_PATH", "h2oai/h2o-lightning-4b"),
                                                  dtype=torch.bfloat16, device_map="cuda").eval()
+    tune = [r for name, seed in (("ag_news", 0), ("ag_news", 2), ("wikisection", 0))
+            for r in map(json.loads, jd.out_file(name, seed).open())]
+    rise = lv.fit_rise(tune)
     OUT.mkdir(parents=True, exist_ok=True)
     for name in SETS:
-        states = jd.LISTS[name]; names = list(states); K = len(names)
+        states = jd.LISTS[name]; L = jd.DECLARED[name]
         rd = H2OReader(model, tok, states, unit=jd.UNIT, **FROZEN)
         tail_text = rd._template()[1]
-        q1 = rd._enc(rd._question(0) + tail_text)
         base = rd._enc(tail_text)
-        sep = next(sp for sp in (" ", "") if all(len(rd._enc(tail_text + sp + L)) == len(base) + 1
-                                                 for L in string.ascii_uppercase[:max(K, N + 1)]))
-        letter = [rd._enc(tail_text + sep + L)[-1] for L in string.ascii_uppercase[:max(K, N + 1)]]
-        with (OUT / f"{name}_N{N}.jsonl").open("w") as out:
+        sep = next(sp for sp in (" ", "") if all(len(rd._enc(tail_text + sp + L_)) == len(base) + 1
+                                                 for L_ in string.ascii_uppercase[:max(NS) + 1]))
+        letter = [rd._enc(tail_text + sep + L_)[-1] for L_ in string.ascii_uppercase[:max(NS) + 1]]
+        recs = {r["id"]: r for r in map(json.loads, jd.out_file(name, 0).open())}
+        with (OUT / f"{name}.jsonl").open("w") as out:
             for s in jd.streams_for(name, tok, 0):
                 ids, gold = tokens_and_gold(tok, s["text"], s["spans"])
+                p, pos = probs(recs[s["id"]], rotations=1)
+                want = needed(settled_labels(p, pos, L), len(ids)) | needed(lv.decode(p, L, rise), len(ids))
                 rd.reset()
-                state_rows, place_rows = [], []
-                for t, x in enumerate(ids):
-                    rd.stream.append(x); rd._feed([x])
+                place = {n_: {} for n_ in NS}
+                fed = 0
+                for t in sorted(want):
+                    if t + 1 > fed:
+                        rd._feed(ids[fed:t + 1]); fed = t + 1        # the text up to token t, in one pass
                     n = t + 1
-                    lo = max(0, n - N)
-                    opts = [f'{string.ascii_uppercase[i]}) "{tok.decode(ids[c:n]).strip()}"' for i, c in enumerate(range(lo, n))]
-                    opts.append(f"{string.ascii_uppercase[len(opts)]}) earlier than all of these")
-                    q2 = rd._enc("\nquestion: Which option is where the most recent part begins?\noptions:\n"
-                                 + "\n".join(opts) + tail_text)
-                    rd.branches = [q1, q2]
-                    lg1, lg2 = rd._branch_all()
-                    lp1 = torch.log_softmax(lg1[letter[:K]] / rd.temperature, -1)
-                    lp2 = torch.log_softmax(lg2[letter[:len(opts)]] / rd.temperature, -1)
-                    state_rows.append(lp1.tolist()); place_rows.append([lo] + lp2.tolist())
-                out.write(json.dumps({"id": s["id"], "n_tokens": len(ids), "gold": gold, "shifts": [0], "stride": 1,
-                                      "positions": list(range(1, len(ids) + 1)), "shift_logp": [[r] for r in state_rows],
-                                      "place": place_rows}) + "\n"); out.flush()
-                print(f"{name} {s['id']} done", flush=True)
+                    rows = []
+                    for n_ in NS:
+                        lo = max(0, n - n_)
+                        opts = [f'{string.ascii_uppercase[i]}) "{tok.decode(ids[c:n]).strip()}"' for i, c in enumerate(range(lo, n))]
+                        opts.append(f"{string.ascii_uppercase[len(opts)]}) earlier than all of these")
+                        rows.append((lo, len(opts), rd._enc("\nquestion: Which option is where the most recent part begins?"
+                                                            "\noptions:\n" + "\n".join(opts) + tail_text)))
+                    rd.branches = [r_[2] for r_ in rows]
+                    for n_, (lo, k, _), lg in zip(NS, rows, rd._branch_all()):
+                        lp = torch.log_softmax(lg[letter[:k]] / rd.temperature, -1)
+                        place[n_][t] = [lo] + lp.tolist()
+                out.write(json.dumps({"id": s["id"], "place": {str(k): v for k, v in place.items()}}) + "\n"); out.flush()
+                print(f"{name} {s['id']}: {len(want)} placement readings", flush=True)
 
 
 def placed(lab, place):
@@ -87,6 +107,8 @@ def placed(lab, place):
         nxt = sw[i + 1] if i + 1 < len(sw) else T
         mass = {}
         for t in range(s, min(s + AFTER, nxt)):
+            if t not in place:
+                continue
             lo, *lp = place[t]
             for j, v in enumerate(lp[:-1]):              # the last option is "earlier than all of these"
                 c = lo + j
@@ -109,24 +131,28 @@ def report():
     tune = [r for name, seed in (("ag_news", 0), ("ag_news", 2), ("wikisection", 0))
             for r in map(json.loads, jd.out_file(name, seed).open())]
     rise = lv.fit_rise(tune)
-    print(f"Seed-0 tuning streams, {N} options; one reader, two questions per token as two branches of one pass. Cells: token accuracy · "
-          "switches placed within 16 tokens · false switches per 1,000.\n")
-    print("| Streams | Viterbi | Viterbi, placed by the readings | lag-aware | lag-aware, placed |\n|---|---|---|---|---|")
+    print("Seed-0 tuning streams; the start asked as a second question with the last N tokens as options. Cells: token "
+          "accuracy · switches placed within 16 tokens · false switches per 1,000.\n")
+    print("| Streams | Viterbi | placed, N = 8 | placed, N = 16 | lag-aware | placed, N = 8 | placed, N = 16 |\n"
+          "|---|---|---|---|---|---|---|")
     for name in SETS:
-        f = OUT / f"{name}_N{N}.jsonl"
+        f = OUT / f"{name}.jsonl"
         if not f.exists():
             continue
         L = jd.DECLARED[name]
-        c = {k: [] for k in ("v", "vp", "l", "lp")}; tokens = 0
+        recs = {r["id"]: r for r in map(json.loads, jd.out_file(name, 0).open())}
+        keys = ("v", "v8", "v16", "l", "l8", "l16"); c = {k: [] for k in keys}; tokens = 0
         for r in map(json.loads, f.open()):
-            p, pos = probs(r, rotations=1)
+            q = recs[r["id"]]; p, pos = probs(q, rotations=1)
+            pl = {int(n): {int(t): v for t, v in d.items()} for n, d in r["place"].items()}
             v = settled_labels(p, pos, L); lg = lv.decode(p, L, rise)
-            for k, lab in (("v", v), ("vp", placed(v, r["place"])), ("l", lg), ("lp", placed(lg, r["place"]))):
-                c[k].append(stream_counts(lab, p, r["gold"], pos))
-            tokens += r["n_tokens"]
+            for k, lab in (("v", v), ("v8", placed(v, pl[8])), ("v16", placed(v, pl[16])),
+                           ("l", lg), ("l8", placed(lg, pl[8])), ("l16", placed(lg, pl[16]))):
+                c[k].append(stream_counts(lab, p, q["gold"], pos))
+            tokens += q["n_tokens"]
         cell = lambda x: (f"{pool(x, tokens)['accuracy']:.3f} · {sum(y['match'][16] for y in x)}/{sum(y['true_b'] for y in x)}"
                           f" · {1000 * sum(y['pred_b'] - y['match'][16] for y in x) / tokens:.1f}")
-        print(f"| {name} | " + " | ".join(cell(c[k]) for k in ("v", "vp", "l", "lp")) + " |")
+        print(f"| {name} | " + " | ".join(cell(c[k]) for k in keys) + " |")
 
 
 if __name__ == "__main__":

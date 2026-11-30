@@ -1563,3 +1563,14 @@ given in this repository's layout and reproduce from the same code.
   0.646, worse than the first wording (0.850, 0.870; 0.657, 0.662) and than not asking (0.865, 0.898; 0.683, 0.682).
   Asked once with candidates reaching 128 tokens back, the reader picks plausible wrong starts too often. Next: the
   start asked at every token with only the last 8 or 16 tokens as options (`ask_every_token.py`).
+- The start asked at reading time as a second branch, the last 8 or 16 tokens as options (`experiments/ask_every_token.py`;
+  saved state readings, the question asked only in the 64 tokens after each decoded switch, about 3,800 readings;
+  results/ask_every_token.md). Summing the options' probability favours positions after the decoded switch, which more
+  readings offer: news 0.865 -> 0.783 / 0.792 (8 / 16 options). Averaged over the readings that offer each position:
+  0.861 / 0.859 (Viterbi source, 0.865), 0.889 / 0.867 (lag-aware, 0.898); disease sections 0.677 / 0.672 (0.683),
+  0.656 / 0.669 (0.682). Asked either way, the start question does not beat Viterbi's own placement on these streams.
+- The lag-aware decoder on the faster layout's readings (rise fitted on its news and disease-section readings: 0.24 /
+  0.54 / 0.75 / 0.78 at d = 0 / 8 / 32 / 63). With switches moved earlier by the current-sentence reading: news 0.920
+  (Viterbi 0.918), disease sections 0.745 (0.734), PubMed 0.855 (0.863). The faster layout with two readers (main,
+  current sentence) matches the confirmed five-reader decode on tuning news (0.919) at 126-151 ms per token against
+  312-466.
