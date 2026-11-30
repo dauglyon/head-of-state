@@ -1782,3 +1782,8 @@ given in this repository's layout and reproduce from the same code.
   statement and -3.386 under the patient statement, the patient's -3.753 and -3.776. Evidence for the true state: -0.023
   nats per token on the patient's tokens, +0.044 on the doctor's, against about 0.8 needed for patient turns. On both
   token-level sets, one statement at the top of the stream does not make the model predict the text differently.
+- The second session's single model on the doctor-patient per-state run: 0.734 · 0/355, the same as always "doctor"; no
+  patient run carries enough evidence to be marked. Its rerun of the 2026-11-25 windowed likelihood files (PubMed, older
+  model): evidence for the true state +0.260 nats per token with the state sentence followed by only the last 2-3
+  tokens, +0.088 with 8-12, +0.004 with 30-45, +0.013 with the sentence at the start of the stream. The more text after
+  the statement, the less it moves the next-token prediction; the best case is under the ~0.5 a 13-token run needs.
