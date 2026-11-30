@@ -1716,3 +1716,13 @@ given in this repository's layout and reproduce from the same code.
   0.892 · 22/36 · 2.9, against 0.872 · 18/36 not moved and 0.903 · 24/36 with the current-sentence reader. It recovers
   about two thirds of the sentence reader's gain; one reader with the layer-20 directions multiplied into its evidence
   (0.905 · 28/36) does better at half the cost, so the second reader is not pursued.
+- Is the internal-only weakness calibration or state differentiation? (`experiments/direction_calibration.py`,
+  exploratory, read confirm_fast sets, layer 20, directions fitted on the other documents' own answers, no labels.)
+  Scaling the directions' softmax sharpness by a: news 0.853 / 0.887 / 0.915 / 0.937 at a = 1 / 0.5 / 0.25 / 0.1, cut
+  0.854 / 0.895 / 0.938 / 0.950, PubMed 0.796 / 0.822 / 0.812 / 0.763; false switches fall from 4.2-7.4 to 0.6 per 1,000.
+  On news and cut the per-token readings (right on 72-75% of tokens) hold the state; the decoder trusted each one too
+  much: calibration. On the ten-state articles (0.400) it is differentiation. Chosen without labels, as the a whose
+  decoded switch rate on the other documents is closest to 1 / declared length: news 0.931 · 37/44 · 1.1, cut 0.935 ·
+  28/36 · 1.6, PubMed 0.796 · 102/129 · 4.4 (a = 1 kept), against the question alone 0.822 / 0.872 / 0.780 and the
+  sentence-based two-reader placing 0.881 / 0.903 / 0.794. Decoding this way needs no question at run time: the question
+  reader labels a pool of unlabelled text once, then each token costs one plain forward pass.
