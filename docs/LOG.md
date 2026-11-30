@@ -1652,3 +1652,8 @@ given in this repository's layout and reproduce from the same code.
   token): 0.627 · 5/21 · 0.8, evidence +0.046 nats per token, the same as in bfloat16 to three places, although the
   per-token log-likelihoods differ by 0.04 on average (up to 0.88) between the two runs. The bfloat16 noise was not what
   held the next-token emission back; its signal is. Closed.
+- Cost of one reader against two (one-pass step, first 400 tokens of a seed-0 stream): news, 4 states, current layout
+  68 / 144 ms per token, faster layout 47 / 97; disease sections, 10 states, current 111 / 217, faster 62 / 111. Taking
+  the main reader's layer-20 state for directions adds no computation, so a one-reader method with a direction placer
+  would cost 47-111 ms per token. Activations of the three read confirm_fast sets under both main readers' instructions
+  saved for the second session (layers 16, 20, 24).
