@@ -1620,3 +1620,10 @@ given in this repository's layout and reproduce from the same code.
   within 16 tokens 19 of 30 by the old default, 12 of 30 by the faster method. The lag-aware decoder adds on both
   (+0.019, +0.014 by the pre-stated reading), mostly by fewer false switches (37 -> 20, 39 -> 26), but does not recover
   the lost switches on cut. PubMed (40 abstracts) still reading.
+- float16 instead of bfloat16 (`HOS_DTYPE=fp16 ... branch_reader.py check`): the plain reader streamed against one full
+  pass differs by at most 0.026 nats per token (mean 0.006; bfloat16 0.283 / 0.039); two states' difference summed over
+  a sentence by at most 0.079 (mean 0.043; bfloat16 0.780 / 0.465), against full-pass differences of 0.65-2.85. No
+  overflow. The arithmetic noise falls about tenfold, to under a tenth of the per-sentence evidence. Next: the branch
+  reader in float16 on seed-0 news, against its bfloat16 0.627.
+- Saved for the second session's label-free fits (`experiments/activations.py`): H2O-Lightning's residual stream after
+  layers 6-28 on news seeds 0 and 2, the wiki_articles tuning articles and PubMed 141-180, 1.6 GB (not committed).
