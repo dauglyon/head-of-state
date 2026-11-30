@@ -1746,3 +1746,11 @@ given in this repository's layout and reproduce from the same code.
   Gaussian per state fitted by EM without labels, the more predictable one "model", per-state lengths): 0.674 / 0.737 /
   0.775 / 0.796 at sharpness 1 / 0.7 / 0.5 / 0.25, finding 297 / 177 (at 0.5) of 338 changes against the question's 2;
   the label-free switch-rate rule picks 0.7 (0.737).
+- CoAuthor, per-token predictability, two-sided and weighted without labels (`experiments/coauthor_surprisal_two_sided.py`,
+  tuning). Centred smoothing: median per-document AUC 0.692 (window 9). The per-token evidence between the two fitted
+  Gaussians is autocorrelated (0.07, 0.05, 0.06, 0.05 at lags 1-4); the composite-likelihood weight a = 1 / (1 + 2 sum of
+  16 lags) = 0.39, no labels. With it: Viterbi 0.793 · 125/338 · 2.1 false per 1,000 (question 0.722 · 2/338); the
+  forward-backward probability of "model" as a marker, median per-document AUC 0.771 (published best 0.765, arXiv
+  2607.21458, on its own sample). Which fitted group is "model" was set by prior knowledge (machine text is more
+  predictable), not from the state descriptions: an authorship detector, not yet the general method; the general form
+  is the design's per-state next-token prediction.
