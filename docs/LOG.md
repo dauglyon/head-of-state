@@ -1754,3 +1754,11 @@ given in this repository's layout and reproduce from the same code.
   2607.21458, on its own sample). Which fitted group is "model" was set by prior knowledge (machine text is more
   predictable), not from the state descriptions: an authorship detector, not yet the general method; the general form
   is the design's per-state next-token prediction.
+- The designed emission on CoAuthor (`experiments/coauthor_per_state.py`; one cache per state with the approved opening,
+  18 tuning sessions). The stated state barely moves the prediction: the person's tokens average -3.304 under the person
+  statement and -3.328 under the model statement, the model's -2.319 and -2.341; the evidence for "model" is -0.024 per
+  token on both authors' tokens (per-document AUC 0.49), and Viterbi gives 0.723 against 0.72 for always "person". The
+  text's predictability separates the authors (-2.3 against -3.3) whichever state is stated; telling the model who wrote
+  it does not change how it predicts. The statistics session's single model (Hamilton's filter, one transition table,
+  no weights) is scoring each kind of evidence on the two token-level tuning sets; the doctor-patient per-state run is
+  next.
