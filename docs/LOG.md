@@ -1679,3 +1679,9 @@ given in this repository's layout and reproduce from the same code.
   for three rounds (hard-EM). It settles at 0.61 / 0.78 / 0.82 / 0.86 (d = 0 / 8 / 32 / 63), far from the 0.26 / 0.58 /
   0.71 / 0.78 of true switches: the decoder's own switches stay late. Accuracy news 0.817, PubMed 0.792, cut 0.887,
   against one-reader Viterbi 0.822 / 0.780 / 0.872 and the current-sentence reader's placing 0.881 / 0.794 / 0.903.
+- Direction placer, where the directions come from (`experiments/direction_placer_within.py`, exploratory, CPU; layer
+  20 of the main reader, difference of means on its own answers, no labels, no sentences; the read confirm_fast sets).
+  Fitted on the stream itself (all of it, for settled labels): news 0.830-0.832, PubMed 0.793-0.795, cut 0.877-0.879;
+  fitted on the other documents of the set: 0.853 / 0.801 / 0.886; one-reader Viterbi 0.822 / 0.780 / 0.872; the
+  current-sentence reader's placing 0.881 / 0.794 / 0.903. One stream is too little text for good directions; a pool
+  of unlabelled text read with the same states does better, and beats the sentence reader on PubMed.
