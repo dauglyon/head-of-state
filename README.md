@@ -43,8 +43,8 @@ the comparison and its analysis fixed beforehand, steps 3-4 raised the share of 
 2, 4 and 5 alone on every set: news topics (24 streams of AG News articles joined end to end, nothing marking the
 joins) 0.892 to 0.918; the sections of PubMed abstracts (80) 0.796 to 0.814; whole WikiSection disease articles (12)
 0.744 to 0.764; abstracts rebuilt from sentences of other abstracts (40) 0.770 to 0.810. Step 5 added 1.4 to 2.6 points
-on seven of eight unread samples, and nothing on the whole articles. The five readers cost 312 ms per token with four
-states and 466 ms with ten on an RTX 3060, with the convolution kernel below.
+on seven of eight unread samples, and nothing on the whole articles. The five readers cost 276 ms per token with four
+states and 430 ms with ten on an RTX 3060, with the convolution kernel below.
 
 The design the project is working towards reads the model's prediction of the next token once per state, instead of
 asking a question; that emission is weaker so far (`docs/method.md`, `docs/LOG.md`).

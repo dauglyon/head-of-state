@@ -55,7 +55,7 @@ def emission_rows(state_logp: list[list[float]], n_tokens: int) -> np.ndarray:
 
 def batched_readings(readers, ids, model):
     """[T, K] state probabilities per reader, all readers stepped together (head_of_state.batched)."""
-    from .batched import step
+    from .batched import step_fused as step
     for r in readers:
         r.reset()
     rows = [step(model, readers, t) for t in ids]
@@ -66,7 +66,7 @@ def confirmed_readings(main, sent, pool, ids, model, starts):
     """Main, current-sentence and fresh readers stepped together. A fresh reader starts at each sentence start after
     the first token, replacing the oldest once len(pool) are alive. Returns (main [T, K] probabilities, sentence [T, K]
     probabilities, {start: [[K log-probabilities] per token]} for the fresh readers)."""
-    from .batched import step
+    from .batched import step_fused as step
     main.reset(); sent.reset()
     live, fresh, m, q = [], {}, [], []
     free = list(pool)

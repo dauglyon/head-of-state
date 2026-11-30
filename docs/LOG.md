@@ -1574,3 +1574,13 @@ given in this repository's layout and reproduce from the same code.
   (Viterbi 0.918), disease sections 0.745 (0.734), PubMed 0.855 (0.863). The faster layout with two readers (main,
   current sentence) matches the confirmed five-reader decode on tuning news (0.919) at 126-151 ms per token against
   312-466.
+- One forward pass per token (`head_of_state.batched.step_fused`). The readers had paid two passes per token, one to add
+  the token to their caches and one for their question branches, each reading the 8 GB of weights (measured: a
+  one-token step 31.7 ms, a 61-token branch 46.1 ms; as two rows of one pass 69.5 ms, the short row padded). Now the
+  new token leads each branch row; attention layers keep its keys and values and drop the branch's, and the Gated
+  DeltaNet layers (patched forward, active only inside this step) run the recurrence on the first token alone, keep
+  that state and conv window, and continue through the branch from it, with projections and convolution over all
+  tokens at once. Against two passes on 120 news tokens: current layout 169 -> 138 ms per token, faster layout 123 -> 89;
+  letter log-probabilities differ by at most 0.117 / 0.135, the likeliest state agrees on 100% / 99.6% of readings.
+  The tool now uses it: demo settled 0.927, unchanged; five readers 276 ms per token with 4 states and 430 with 10
+  (312 and 466 before).

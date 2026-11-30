@@ -115,7 +115,7 @@ Related section types whose words overlap (symptom, mechanism, prognosis) are co
 ## Cost
 
 On an RTX 3060 (12 GB) with H2O-Lightning-4B, with the `causal_conv1d` kernel (`uv sync --extra kernels`): the main and
-five readers of the default readout batched, 312 ms per token with 4 states and 466 with 10 (the first 400 tokens of
+five readers of the default readout batched, one forward pass per token, 276 ms per token with 4 states and 430 with 10 (the first 400 tokens of
 a seed-0 stream); the main and current-sentence readers alone, 179 and 252. Almost all of it is the question branch (118–205 tokens with 4–10
 states), recomputed after every token. Listing the descriptions once before the record and only the letters and names
 after the question cuts the branch to 61-86 tokens (4-10 states) and, on two tuning sets, was both faster and more accurate
