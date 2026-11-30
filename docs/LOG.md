@@ -1593,3 +1593,10 @@ given in this repository's layout and reproduce from the same code.
   activations hold the new state almost at once; the trailing is in the question readout. Reading it from the
   activations took labels, which the method does not use, and a labelled probe also learns the fixed order of sections.
   The older model and one layer; nothing run on H2O-Lightning.
+- Correction to the entry above (second session): label-free directions do turn sooner when fitted with this
+  project's difference-of-means estimator (activation_directions.DiffMeans) instead of a ridge regression on 2,560
+  features and about 1,300 positions. Directions from the question readout's own top state, no true labels, true state
+  on top at tokens 0-7 / 8-15 / 16-31 / 32-63 / 64+ after a switch: 0.54 / 0.62 / 0.66 / 0.72 / 0.73, against asking's
+  0.24 / 0.39 / 0.55 / 0.77 / 0.94 (+0.30 [+0.21, +0.39] over the first 8 tokens); overall 0.67 against 0.74, with the
+  raw top state changing 281 times per 1,000 tokens. On PubMed the two are complementary, the directions right early
+  and noisy, asking right late and steady, as the 2026-11-25 directions run found (delay 7.9 against 27.3 tokens).
