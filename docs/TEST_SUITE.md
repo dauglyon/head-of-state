@@ -223,3 +223,17 @@ one-by-one records. Equivalent for this confirmation only if decodes 4 and 6 giv
 tokens on each set, and the main reader's mean probability of the new state on tokens 8-31 after results ->
 conclusions differs by less than 0.02. Otherwise the donor-against-PubMed reading is reported as unreadable, and the
 donor and articles results as holding for the batched readers.
+
+The faster two-reader method, confirmation (declared 2026-11-29, before any of these documents was read; chosen on
+tuning streams and read documents): three sets. News: 12 streams of about 1,000 tokens built with seed 7 from AG News
+test articles in none of the seed-0, 2, 3, 4, 5 and 6 streams (14,931 tokens, 44 switches). PubMed: 40 test abstracts
+of the seed-0 shuffle after position 300 that gave no sentence to the donor set, in shuffle order (17,000 tokens, 129
+switches). Cut: 12 streams built with seed 8 from articles in none of the above, each cut to a run of whole words
+from a random word of its first half to a random word of its second half (14,288 tokens, 36 switches, 6 of them at a
+sentence start). H2O-Lightning-4B, frozen settings; the old default's two readers (question readout, current-sentence
+reader) and the faster method's two (descriptions before the record, letters and names after the question) stepped
+together, one batched pass per token. Decodes: (A) old default, Viterbi with the declared length then switches moved
+earlier by the current-sentence reading; (B) the same on the faster method's readers; (C) the faster method with the
+lag-aware decoder in place of Viterbi (rise fitted on its tuning readings). Primary: (B) against (A) on each set.
+Pre-stated reading outside the family: (C) against (B). Declared lengths 270 / 30 / 270 (`experiments/confirm_fast.py`;
+a second session fixes the analysis before the run).
