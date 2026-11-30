@@ -1777,3 +1777,8 @@ given in this repository's layout and reproduce from the same code.
   (0.793 at a = 0.39) is not reproduced in the model form (0.723): its separated components and weight amplified
   evidence beyond what the number holds. First check for any new input: its nats per token for the true state on
   tuning documents against 6 / n for the set's run lengths.
+- The designed emission on the doctor-patient encounters (`experiments/coauthor_per_state.py --set aci`, 8 encounters,
+  10,494 tokens). Stating the speaker barely moves the prediction: the doctor's tokens average -3.342 under the doctor
+  statement and -3.386 under the patient statement, the patient's -3.753 and -3.776. Evidence for the true state: -0.023
+  nats per token on the patient's tokens, +0.044 on the doctor's, against about 0.8 needed for patient turns. On both
+  token-level sets, one statement at the top of the stream does not make the model predict the text differently.
