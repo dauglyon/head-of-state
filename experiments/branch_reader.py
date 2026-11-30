@@ -152,7 +152,8 @@ def run(name, seed, feedback=False):
     tok = jd.tokenizer(); model = load_model()
     rd = BranchReader(model, tok, jd.LISTS[name])
     OUT.mkdir(parents=True, exist_ok=True)
-    f = OUT / f"{name}_seed{seed}{'_feedback' if feedback else ''}.jsonl"
+    fmt = "" if os.environ.get("HOS_DTYPE", "bf16") == "bf16" else "_" + os.environ["HOS_DTYPE"]
+    f = OUT / f"{name}_seed{seed}{'_feedback' if feedback else ''}{fmt}.jsonl"
     done = {json.loads(l)["id"] for l in f.open()} if f.exists() else set()
     with f.open("a") as out:
         for s in jd.streams_for(name, tok, seed):
@@ -179,7 +180,7 @@ def report():
     for f in sorted(OUT.glob("*.jsonl")):
         if f.stat().st_size == 0:
             continue
-        name, seed = f.stem.replace("_feedback", "").rsplit("_seed", 1)
+        name, seed = f.stem.replace("_feedback", "").replace("_fp16", "").rsplit("_seed", 1)
         L = jd.DECLARED[name]
         base = {r["id"]: r for r in map(json.loads, jd.out_file(name, int(seed)).open())}
         a, b, ev = [], [], []; tokens = 0
