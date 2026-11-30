@@ -1733,3 +1733,16 @@ given in this repository's layout and reproduce from the same code.
   curve. The declared length had been a median (12) where a sticky chain needs the mean (28.9 on these runs): the decoder
   and the switch-rate rule now use mean run lengths, per state where given (doctor 32.6 / patient 13.4 tokens; CoAuthor
   person 29.7 / model 13.3; measured on documents that are not scored).
+- The qualifying sets, tuning (`experiments/internal_arms.py freeze` / `preview`; means and sharpness frozen out of sample
+  on the read pools, per-state mean run lengths). CoAuthor (18 sessions, 338 author changes, always "person" 0.72): the
+  question 0.722 · 2/338, internal 0.711, both 0.722; the question cannot tell the person's text from GPT-3's, and the
+  internal means, fitted from its answers, inherit that; the switch-rate rule ran to the grid's edge (a = 4) on every
+  arm. Doctor-patient (8 encounters): question 0.797, internal 0.772, both 0.784; per-state lengths 0.797 against one
+  length 0.794. The confirmation as designed is not declared: on these sets its outcome is already plain.
+- CoAuthor and the reader's own next-token probability (`experiments/coauthor_surprisal.py`, one plain pass, no
+  question; tuning). The model's tokens are more predictable (mean log-probability -2.41 against -3.35); as a marker of
+  the model's tokens, median per-document AUC 0.575 per token, 0.672 averaged over the last 8 tokens (published best
+  0.765 on its own sample, arXiv 2607.21458). A two-state HMM on it (`experiments/coauthor_surprisal_hmm.py`; one
+  Gaussian per state fitted by EM without labels, the more predictable one "model", per-state lengths): 0.674 / 0.737 /
+  0.775 / 0.796 at sharpness 1 / 0.7 / 0.5 / 0.25, finding 297 / 177 (at 0.5) of 338 changes against the question's 2;
+  the label-free switch-rate rule picks 0.7 (0.737).
