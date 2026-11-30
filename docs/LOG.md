@@ -1584,3 +1584,12 @@ given in this repository's layout and reproduce from the same code.
   letter log-probabilities differ by at most 0.117 / 0.135, the likeliest state agrees on 100% / 99.6% of readings.
   The tool now uses it: demo settled 0.927, unchanged; five readers 276 ms per token with 4 states and 430 with 10
   (312 and 466 before).
+- Where the lag lives (second session, exploratory, CPU; its g1_probe_timing.py on the saved layer-24 activations of
+  Qwen3.5-4B and the question readings of PubMed dev abstracts 11-40). True state on top at tokens 0-7 / 8-15 / 16-31 /
+  32-63 / 64+ after a true switch: the question readout 0.24 / 0.39 / 0.55 / 0.77 / 0.94; a ridge probe on the
+  activations fitted to true labels on other abstracts 0.78 / 0.88 / 0.83 / 0.88 / 0.88 (0.65 at the first token after
+  the switch); the same probe fitted to the readout's own top state, no true labels, 0.30 / 0.46 / 0.53 / 0.65 / 0.80. On
+  WikiSection (7 streams, 10 states) the labelled probe is worse than asking (0.40 against 0.64). On PubMed the
+  activations hold the new state almost at once; the trailing is in the question readout. Reading it from the
+  activations took labels, which the method does not use, and a labelled probe also learns the fixed order of sections.
+  The older model and one layer; nothing run on H2O-Lightning.
