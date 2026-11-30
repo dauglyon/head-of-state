@@ -142,7 +142,9 @@ def run(name):
             for r in rs:
                 r.reset()
             t0 = time.time()
-            rows = [step_fused(model, rs, x) for x in ids]
+            # the old layout's two readers and the faster layout's two in separate passes: rows of similar length,
+            # so little of each pass is padding
+            rows = [a + b for a, b in ((step_fused(model, rs[:2], x), step_fused(model, rs[2:], x)) for x in ids)]
             secs = time.time() - t0
             rec = {"id": d["id"], "set": name, "n_tokens": len(ids), "gold": gold, "seconds": secs}
             for i, key in enumerate(("q_old", "s_old", "q_new", "s_new")):
