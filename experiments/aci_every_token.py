@@ -1,7 +1,7 @@
 """Short runs: the ACI-Bench encounters of aci_unsegmented.py (two speakers, turns joined with one space, no line
 breaks), read at every token, with the main reader's activations saved for the direction read.
 
-    H2O_LIGHTNING_PATH=<checkout> uv run python -I experiments/aci_every_token.py
+    H2O_LIGHTNING_PATH=<checkout> uv run python -I experiments/aci_every_token.py [--set aci|coauthor_tuning]
 
 H2OReader with the frozen settings (a reading at every token, one forward pass per token), test encounters 31-38;
 records in run_stream's format to experiments/runs/aci_every_token/no_line_breaks.jsonl; the residual stream after
@@ -29,7 +29,17 @@ ACTS = RUNS / "activations" / "aci_no_line_breaks"
 LAYERS = (16, 20, 24)
 
 
-def main():
+def sets(name):
+    """(states, unit, streams, records file, activations directory)."""
+    if name == "coauthor_tuning":
+        import coauthor
+        import joined_documents as jd
+        return (coauthor.STATES, jd.UNIT, coauthor.streams("tuning"), OUT / "coauthor_tuning.jsonl",
+                RUNS / "activations" / "coauthor_tuning")
+    return aci_bench.STATES, aci_bench.UNIT, aci_bench.load(n=38, joiner=" ")[30:], OUT / "no_line_breaks.jsonl", ACTS
+
+
+def main(name="aci"):
     import torch
     from transformers import AutoModelForCausalLM, AutoTokenizer
     from head_of_state.batched import step_fused
@@ -38,11 +48,11 @@ def main():
     path = os.environ.get("H2O_LIGHTNING_PATH", "h2oai/h2o-lightning-4b")
     tok = AutoTokenizer.from_pretrained(os.path.join(path, "tokenizer") if os.path.isdir(os.path.join(path, "tokenizer")) else path)
     model = AutoModelForCausalLM.from_pretrained(path, dtype=torch.bfloat16, device_map="cuda").eval()
-    rd = H2OReader(model, tok, aci_bench.STATES, unit=aci_bench.UNIT, **FROZEN)
-    streams = aci_bench.load(n=38, joiner=" ")[30:]
-    OUT.mkdir(parents=True, exist_ok=True); ACTS.mkdir(parents=True, exist_ok=True)
+    states, unit, streams, rec_file, acts_dir = sets(name)
+    rd = H2OReader(model, tok, states, unit=unit, **FROZEN)
+    OUT.mkdir(parents=True, exist_ok=True); acts_dir.mkdir(parents=True, exist_ok=True)
     acts = {L: {} for L in LAYERS}; meta = {}
-    with (OUT / "no_line_breaks.jsonl").open("w") as f:
+    with rec_file.open("w") as f:
         for s in streams:
             ids, gold = tokens_and_gold(tok, s["text"], s["spans"])
             with torch.no_grad():
@@ -58,9 +68,9 @@ def main():
                                 "seconds": time.time() - t0}) + "\n"); f.flush()
             print(f"{s['id']}: {len(ids)} tokens", flush=True)
     for L in LAYERS:
-        np.savez(ACTS / f"acts_layer{L}.npz", **acts[L])
-    (ACTS / "meta.json").write_text(json.dumps({"layers": LAYERS, "head_tokens": len(rd.head_ids), "docs": meta}))
+        np.savez(acts_dir / f"acts_layer{L}.npz", **acts[L])
+    (acts_dir / "meta.json").write_text(json.dumps({"layers": LAYERS, "head_tokens": len(rd.head_ids), "docs": meta}))
 
 
 if __name__ == "__main__":
-    main()
+    main(sys.argv[sys.argv.index("--set") + 1] if "--set" in sys.argv else "aci")
