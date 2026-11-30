@@ -1558,3 +1558,8 @@ given in this repository's layout and reproduce from the same code.
   start (0 -> -39, +9 -> -28 on news; +26 -> -102, -31 -> -96 on disease sections) and cannot repair false switches.
   Next: choose the start by the quote's score together with the readings' evidence for relabelling the tokens it
   moves, so a start the readings contradict loses.
+- The per-switch quote question worded as "Quote the first few words after the last change from <old> to <new>"
+  (results/ask_placement_last.md): news 0.823 · 11/21 (Viterbi source) and 0.861 (lag-aware), disease sections 0.651 and
+  0.646, worse than the first wording (0.850, 0.870; 0.657, 0.662) and than not asking (0.865, 0.898; 0.683, 0.682).
+  Asked once with candidates reaching 128 tokens back, the reader picks plausible wrong starts too often. Next: the
+  start asked at every token with only the last 8 or 16 tokens as options (`ask_every_token.py`).
