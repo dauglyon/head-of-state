@@ -1603,3 +1603,9 @@ given in this repository's layout and reproduce from the same code.
 - Owner's decision (2026-11-29): zero-shot in the usual sense, no labelled examples. The handoff's "nothing fitted
   per problem" no longer excludes fitting per set of states from unlabelled text, such as activation directions
   distilled from the question readout's own answers; fitting to gold labels stays out (docs/EXPERIMENTS.md).
+- The lag-aware decoder's rise curve without labels (exploratory, CPU, the read documents of the combined confirmation):
+  fitted on the readout's own settled switches (Viterbi, then moved earlier) on the tuning streams instead of the true
+  ones, it is steeper (0.49 / 0.72 / 0.78 / 0.83 at d = 0 / 8 / 32 / 63, against 0.26 / 0.58 / 0.71 / 0.78), because
+  those switches are themselves placed late. Lag-aware decoding with it: news 0.881, PubMed 0.783, articles 0.758, donor
+  0.767, against 0.892 / 0.791 / 0.764 / 0.785 with the curve from true switches and 0.868 / 0.773 / 0.748 / 0.753 for
+  plain Viterbi: about half the gain kept without labels.
