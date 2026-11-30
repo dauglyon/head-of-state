@@ -12,7 +12,8 @@ results call for:
   WikiSection streams where states recur, and on S1. They did not generalise; asking stays the sensor.
 - Reduce 3b's spurious switches (19 per 1k) with the decoder: persist, fixed-lag Viterbi, or combining
   3b with occasional asked readings as evidence rather than replacing one with the other.
-- Decide whether fitting directions per regime set, without gold labels, is acceptable as zero-shot.
+- Decided by the owner, 2026-11-29: zero-shot means the usual sense, no labelled examples. Fitting per set of
+  states from unlabelled text (directions distilled from asking, 3b) is acceptable; fitting to gold labels is not.
 
 Question: which mechanism supplies the per-token regime evidence, and what role the others keep. Three
 paths, in order: fix the question readout ("asking"), test likelihood emissions as a go/no-go, test

@@ -1600,3 +1600,6 @@ given in this repository's layout and reproduce from the same code.
   0.24 / 0.39 / 0.55 / 0.77 / 0.94 (+0.30 [+0.21, +0.39] over the first 8 tokens); overall 0.67 against 0.74, with the
   raw top state changing 281 times per 1,000 tokens. On PubMed the two are complementary, the directions right early
   and noisy, asking right late and steady, as the 2026-11-25 directions run found (delay 7.9 against 27.3 tokens).
+- Owner's decision (2026-11-29): zero-shot in the usual sense, no labelled examples. The handoff's "nothing fitted
+  per problem" no longer excludes fitting per set of states from unlabelled text, such as activation directions
+  distilled from the question readout's own answers; fitting to gold labels stays out (docs/EXPERIMENTS.md).
