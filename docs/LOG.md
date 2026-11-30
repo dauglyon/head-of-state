@@ -1609,3 +1609,14 @@ given in this repository's layout and reproduce from the same code.
   those switches are themselves placed late. Lag-aware decoding with it: news 0.881, PubMed 0.783, articles 0.758, donor
   0.767, against 0.892 / 0.791 / 0.764 / 0.785 with the curve from true switches and 0.868 / 0.773 / 0.748 / 0.753 for
   plain Viterbi: about half the gain kept without labels.
+- Faster two-reader confirmation, news and cut (`experiments/confirm_fast.py`, k9 fixed beforehand; confirm_fast.py
+  blob d440e68a after the recorded change to run()). News (12 seed-7 streams, 44 switches): (A) old default 0.881 ·
+  33/44 · 2.6; (B) faster method 0.901 · 35/44 · 2.5; (C) faster, lag-aware 0.920 · 35/44 · 1.3. (B) against (A) +0.020
+  [-0.004, +0.049], p 0.21, not established; "no worse by more than 2 points" supported (lower end -0.004). Cut (12
+  streams cut at random words, 36 switches, 30 inside a sentence): (A) 0.903 · 24/36 · 2.4; (B) 0.865 · 16/36 · 2.7; (C)
+  0.879 · 17/36 · 1.8. (B) against (A) -0.038 [-0.072, -0.008], p 0.042, 10 streams worse and 2 better, both guards
+  fail (placed 24 -> 16, false 35 -> 39); not established under the family (news at p 0.21 leaves cut against a
+  threshold of 0.025), and "no worse by 2 points" not supported. The loss is in switches inside sentences: placed
+  within 16 tokens 19 of 30 by the old default, 12 of 30 by the faster method. The lag-aware decoder adds on both
+  (+0.019, +0.014 by the pre-stated reading), mostly by fewer false switches (37 -> 20, 39 -> 26), but does not recover
+  the lost switches on cut. PubMed (40 abstracts) still reading.
