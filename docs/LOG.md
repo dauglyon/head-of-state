@@ -1726,3 +1726,10 @@ given in this repository's layout and reproduce from the same code.
   28/36 · 1.6, PubMed 0.796 · 102/129 · 4.4 (a = 1 kept), against the question alone 0.822 / 0.872 / 0.780 and the
   sentence-based two-reader placing 0.881 / 0.903 / 0.794. Decoding this way needs no question at run time: the question
   reader labels a pool of unlabelled text once, then each token costs one plain forward pass.
+- Doctor-patient encounters with turns joined, every token (second session, exploratory; 8 read encounters, 355 changes):
+  question 0.796 · 79/355, internal directions 0.772 · 84/355, both 0.791 · 96/355, always "doctor" 0.734. Nothing gains
+  here. Read raw, the internal numbers turn within 16 tokens of 286 of the 355 changes, but on runs under 25 tokens no
+  decode labels more than 0.63 of tokens right; more weight per token trades changes found for false ones along one
+  curve. The declared length had been a median (12) where a sticky chain needs the mean (28.9 on these runs): the decoder
+  and the switch-rate rule now use mean run lengths, per state where given (doctor 32.6 / patient 13.4 tokens; CoAuthor
+  person 29.7 / model 13.3; measured on documents that are not scored).
