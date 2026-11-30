@@ -1791,3 +1791,12 @@ given in this repository's layout and reproduce from the same code.
   tested on the token-level tuning sets (`experiments/unit_words.py`; one reader, Viterbi with per-state mean lengths):
   doctor-patient 0.785 · 77/355 · 0.8 against 0.797 · 72/355 · 1.0 with "the last turn"; CoAuthor 0.721 · 1/338 against
   0.722 · 2/338 with "the last few sentences". About level; on 8 encounters the differences are not meaningful.
+- Where the question breaks, and instructions in the cached part of the prompt (`experiments/guide_variants.py`; tuning).
+  Read failures: on doctor-patient, short replies are read but the decoder does not switch for them ("<<PATIENT: no
+  nothing like that>>" at P(patient) 0.74), the question leans on who has been talking ("<<PATIENT: yeah if i start that
+  medicine today am i going to be able to ski tomorrow...>>" at 0.33), one-word replies are missed, and some gold labels
+  in D2N125 look wrong; on CoAuthor GPT-3's suggestions continue the story seamlessly and get P(model) 0.21 against 0.20
+  on the person's tokens. Instructions placed before the record (computed once per stream; `H2OReader.guide`): A, "the
+  record is a stream with no markers between parts ... a change can happen at any word"; B, A plus "answer for the last
+  few words only ... from what those words themselves say ... not from what most of the record is about".
+  Doctor-patient: none 0.785 · 77/355, A 0.807 · 98/355, B 0.829 · 98/355. CoAuthor: 0.721 / 0.722 / 0.723, no change.

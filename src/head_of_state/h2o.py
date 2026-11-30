@@ -33,9 +33,11 @@ _SPLIT = "␞STREAM␞"
 @dataclass
 class H2OReader(UnitReader):
     temperature: float = H2O_CHOICE_TEMPERATURE
+    guide: str = ""                       # instructions placed before the record, in the cached part of the prompt
 
     def _template(self) -> tuple[str, str]:
-        msgs = [{"role": "system", "content": H2O_SYSTEM}, {"role": "user", "content": "record: " + _SPLIT}]
+        msgs = [{"role": "system", "content": H2O_SYSTEM},
+                {"role": "user", "content": (self.guide.strip() + "\n\n" if self.guide else "") + "record: " + _SPLIT}]
         text = self.tok.apply_chat_template(msgs, tokenize=False, add_generation_prompt=True, enable_thinking=False)
         head, rest = text.split(_SPLIT)
         return head, rest + "Answer:"
