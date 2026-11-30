@@ -1762,3 +1762,18 @@ given in this repository's layout and reproduce from the same code.
   it does not change how it predicts. The statistics session's single model (Hamilton's filter, one transition table,
   no weights) is scoring each kind of evidence on the two token-level tuning sets; the doctor-patient per-state run is
   next.
+- One model, every input (statistics session, exploratory, tuning; its m2_model_inputs.py and m3_evidence_per_token.py).
+  Hamilton's switching filter with the per-state mean lengths, plain Viterbi, no weight, power, shift or grid; each input
+  fed in the one way the sources give. Doctor-patient (always doctor 0.734): the question used as fresh evidence each
+  token 0.796 · 71/355; the question as the filter output it is, its evidence recovered (Hamilton eq. 12), 0.744 ·
+  14/355; internal numbers through a switching autoregression fitted without labels 0.750 · 75/355. CoAuthor (always
+  person 0.723): question 0.722, per-state next-token 0.723, question recovered 0.721, internal 0.677, predictability
+  through a switching autoregression 0.723 · 15/338. The bound behind them: under these transition probabilities the
+  best path marks an n-token run of another state only if the evidence summed over it exceeds about 6 nats, so 0.49
+  nats per token for a 13-token run and 0.8 for an 8-token run (Ephraim & Merhav 2002, eq. 5.3). Delivered, with true
+  labels, nats per token for the true state: CoAuthor predictability +0.135 (at most 0.11-0.14 for this number if
+  tokens are independent within an author), per-state next-token -0.023; doctor-patient question recovered +0.33 /
+  +0.14, internal +0.85 / +0.50. No input here carries enough per token for these run lengths. My two-Gaussian decode
+  (0.793 at a = 0.39) is not reproduced in the model form (0.723): its separated components and weight amplified
+  evidence beyond what the number holds. First check for any new input: its nats per token for the true state on
+  tuning documents against 6 / n for the set's run lengths.
