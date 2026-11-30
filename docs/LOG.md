@@ -1685,3 +1685,8 @@ given in this repository's layout and reproduce from the same code.
   fitted on the other documents of the set: 0.853 / 0.801 / 0.886; one-reader Viterbi 0.822 / 0.780 / 0.872; the
   current-sentence reader's placing 0.881 / 0.794 / 0.903. One stream is too little text for good directions; a pool
   of unlabelled text read with the same states does better, and beats the sentence reader on PubMed.
+- One reader, no sentences, no labels (`experiments/lag_plus_directions.py`, exploratory, read confirm_fast sets): the
+  lag-aware decoder with its curve from its own switches, then switches moved earlier by layer-20 directions fitted on
+  the other documents' own answers. News 0.848 · 33/44, PubMed 0.807 · 85/129, cut 0.896 · 24/36, against the
+  sentence-based two-reader placing 0.881 · 33/44, 0.794 · 81/129, 0.903 · 24/36. Ahead on PubMed, close on cut, 3.3
+  points behind on news.
