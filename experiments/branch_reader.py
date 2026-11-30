@@ -90,8 +90,9 @@ class BranchReader:
 def load_model():
     import torch
     from transformers import AutoModelForCausalLM
+    dtype = {"bf16": torch.bfloat16, "fp16": torch.float16}[os.environ.get("HOS_DTYPE", "bf16")]   # number format
     return AutoModelForCausalLM.from_pretrained(os.environ.get("H2O_LIGHTNING_PATH", "h2oai/h2o-lightning-4b"),
-                                                dtype=torch.bfloat16, device_map="cuda").eval()
+                                                dtype=dtype, device_map="cuda").eval()
 
 
 def check():
