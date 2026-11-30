@@ -16,7 +16,7 @@ Arms, all Viterbi with the declared lengths (settled_labels), no placing, no sen
        with sharpness a_I;
   B    both: the question's readings times the internal probabilities at sharpness a_B, renormalised.
 Each a is chosen by a rule that uses no labels: the grid value whose decoded switch rate on the pool is closest to the
-rate the declared lengths imply (the mean over states of 1 / L_k). Within the pool the choice is out of sample: each
+rate the declared lengths imply (1 / the mean run length over all runs, measured on separate documents). Within the pool the choice is out of sample: each
 pool document is decoded with means fitted on the other pool documents; the means are then refitted on the whole pool
 and frozen with the chosen a (runs/internal_arms/<set>.npz and .json).
 """
@@ -36,7 +36,7 @@ from common import RUNS  # noqa: E402
 
 OUT = RUNS / "internal_arms"
 LAYER = 20
-GRID = (1.0, 0.7, 0.5, 0.35, 0.25, 0.15, 0.1, 0.07, 0.05)
+GRID = (4.0, 3.0, 2.0, 1.5, 1.0, 0.7, 0.5, 0.35, 0.25, 0.15, 0.1, 0.07, 0.05)
 POOLS = {"coauthor": ("aci_every_token/coauthor_tuning.jsonl", "activations/coauthor_tuning"),
          "aci": ("aci_every_token/no_line_breaks.jsonl", "activations/aci_no_line_breaks")}
 
@@ -48,7 +48,9 @@ def states(name):
 
 
 def lengths(name):
-    """Median run length of each state, in tokens, on labelled documents that are not scored."""
+    """Mean run length of each state, in tokens, on labelled documents that are not scored, and the mean over all runs.
+    Means, not medians: a sticky chain staying with probability 1 - 1/L has mean run length L, and the switch rate is
+    1 / the mean run length; with skewed run lengths a median asks for too many switches."""
     import aci_bench
     import coauthor
     import joined_documents as jd
@@ -62,7 +64,8 @@ def lengths(name):
         for t in range(1, len(g) + 1):
             if t == len(g) or g[t] != g[a]:
                 runs[g[a]].append(t - a); a = t
-    return [float(statistics.median(runs[k])) for k in sorted(runs)]
+    allr = [x for k in runs for x in runs[k]]
+    return [float(statistics.mean(runs[k])) for k in sorted(runs)], float(statistics.mean(allr))
 
 
 def load_pool(name):
@@ -111,9 +114,8 @@ def decode(p, L):
     return settled_labels(p, np.arange(1, len(p) + 1), np.asarray(L))
 
 
-def choose(docs, K, L, kind):
+def choose(docs, K, L, kind, target):
     """The grid a whose out-of-sample decoded switch rate on the pool is closest to the declared rate."""
-    target = float(np.mean(1.0 / np.asarray(L)))
     zs = [internal_scores(fit_means([e for e in docs if e is not d], K), d["x"]) for d in docs]
     rate = {}
     for a in GRID:
@@ -126,16 +128,16 @@ def choose(docs, K, L, kind):
 def freeze():
     OUT.mkdir(parents=True, exist_ok=True)
     for name in POOLS:
-        docs = load_pool(name); K = len(states(name)); L = lengths(name)
+        docs = load_pool(name); K = len(states(name)); L, mean_run = lengths(name); target = 1.0 / mean_run
         picks = {}
         for kind in ("Qa", "I", "B"):
-            a, target, rate, _ = choose(docs, K, L, kind)
+            a, _, rate, _ = choose(docs, K, L, kind, target)
             picks[kind] = {"a": a, "rates": {str(g): rate[g] for g in GRID}}
         m = fit_means(docs, K)
         f = OUT / f"{name}.npz"
         np.savez(f, c=m["c"], D=m["D"], scale=m["scale"], present=m["present"])
-        meta = {"set": name, "layer": LAYER, "pool": [d["id"] for d in docs], "lengths": L,
-                "target_rate": float(np.mean(1.0 / np.asarray(L))), "grid": GRID, "arms": picks,
+        meta = {"set": name, "layer": LAYER, "pool": [d["id"] for d in docs], "lengths": L, "mean_run": mean_run,
+                "target_rate": target, "grid": GRID, "arms": picks,
                 "means_sha256": hashlib.sha256(f.read_bytes()).hexdigest()}
         (OUT / f"{name}.json").write_text(json.dumps(meta, indent=1))
         print(f"{name}: lengths {L}, target rate {meta['target_rate']:.4f}, a: "
@@ -147,7 +149,7 @@ def preview():
     from head_of_state.metrics import pool, stream_counts
     for name in POOLS:
         meta = json.loads((OUT / f"{name}.json").read_text()); docs = load_pool(name); K = len(states(name))
-        L = meta["lengths"]; L1 = [float(np.mean(L))] * K
+        L = meta["lengths"]; L1 = [meta["mean_run"]] * K
         zs = [internal_scores(fit_means([e for e in docs if e is not d], K), d["x"]) for d in docs]
         tokens = sum(len(d["gold"]) for d in docs)
         for label, Ls in (("per-state lengths", L), ("one length", L1)):
@@ -166,6 +168,7 @@ if __name__ == "__main__":
     cmd = sys.argv[1]
     if cmd == "lengths":
         for n in POOLS:
-            print(n, lengths(n))
+            L, m = lengths(n)
+            print(n, "mean run per state", [round(x, 1) for x in L], "mean over all runs", round(m, 1))
     else:
         {"freeze": freeze, "preview": preview}[cmd]()
