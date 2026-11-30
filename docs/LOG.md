@@ -1648,3 +1648,7 @@ given in this repository's layout and reproduce from the same code.
   asking (PubMed 0.64-0.76 against 0.79), and true labels give no better directions with this estimator. Layers 16-20
   best, 6 and 8 worst. The activations come from the main reader's own pass, so this placer costs no second reader.
   Next: the same on the read confirm_fast sets, the cut set above all.
+- The branch reader in float16 (`HOS_DTYPE=fp16 ... branch_reader.py run --list ag_news`, seed-0 news, 161 ms per
+  token): 0.627 · 5/21 · 0.8, evidence +0.046 nats per token, the same as in bfloat16 to three places, although the
+  per-token log-likelihoods differ by 0.04 on average (up to 0.88) between the two runs. The bfloat16 noise was not what
+  held the next-token emission back; its signal is. Closed.
