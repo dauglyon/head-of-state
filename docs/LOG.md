@@ -1657,3 +1657,14 @@ given in this repository's layout and reproduce from the same code.
   the main reader's layer-20 state for directions adds no computation, so a one-reader method with a direction placer
   would cost 47-111 ms per token. Activations of the three read confirm_fast sets under both main readers' instructions
   saved for the second session (layers 16, 20, 24).
+- The direction placer on the read confirm_fast sets (second session, exploratory): in the faster layout it replaces
+  the current-sentence reader at no loss on news (-0.003) and with a gain on PubMed (+0.010 [+0.003, +0.016]); on cut
+  -0.014; in the old layout it is worse on news (-0.028, 11 of 12 streams) and cut. It does not place switches inside
+  sentences better than the sentence reader (13 of 30 against 12 in the faster layout). The faster layout's loss on
+  cut sits in its main reader: settled labels before any placing 0.833 · 11/36 against the old layout's 0.872 · 18/36.
+- Why: the faster layout's main reading of the new state rises more slowly after a switch on news-type text and faster
+  on PubMed (mean probability of the new state at tokens 8-15 / 16-31 / 32-63: cut 0.35 / 0.42 / 0.50 against 0.43 /
+  0.49 / 0.59 for the old layout, also at its 6 switches at sentence starts; news 0.40 / 0.53 / 0.57 against 0.45 / 0.57
+  / 0.61; PubMed 0.58 / 0.68 / 0.80 against 0.50 / 0.61 / 0.76). Hypothesis, not tested: after the question the faster
+  layout repeats only the names, which describe PubMed's sections ("methods", "results") but not news topics ("world",
+  "business"), whose descriptions are then thousands of tokens back.
