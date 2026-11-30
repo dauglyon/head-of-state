@@ -26,17 +26,16 @@ the method reads.
 1. An open-weights language model (H2O-Lightning-4B, a Qwen3.5-4B fine-tuned to answer choice questions) reads the
    text once, token by token as it arrives, and keeps it in its cache.
 2. At every token, in a temporary branch after the text so far, the model is asked "Which state is the most recent
-   part of the record in? Judge only the last few sentences, not the record as a whole.", with the state descriptions
-   as lettered options. The probabilities it gives the letters are that token's reading. The model judges what the
-   last few sentences are; the tool does not split the text. The branch is then removed, so the cache holds only a
-   fixed instruction and the text.
+   part of the record in? Judge only the last few words, not the record as a whole.", with the state descriptions as
+   lettered options. The probabilities it gives the letters are that token's reading. The branch is then removed, so
+   the cache holds only a fixed instruction and the text.
 3. A decoder with sticky transitions, set from a declared typical segment length, gives a live state at every token
    and, once the text is read, settled segments (the Viterbi path). A switch may start at any token, and nothing waits
    for a sentence or any other unit to end.
 
 One forward pass per token: 68 ms per token with four states and 111 ms with ten on an RTX 3060, with the convolution
-kernel below. Token accuracy of exactly this method on documents it had not seen, scored as the baseline of
-comparisons fixed beforehand (`docs/TEST_SUITE.md`):
+kernel below. Token accuracy of this method on documents it had not seen, scored as the baseline of comparisons
+fixed beforehand (`docs/TEST_SUITE.md`), with the question's earlier wording ("the last few sentences"):
 
 | Documents | Token accuracy |
 |---|---|
@@ -44,6 +43,11 @@ comparisons fixed beforehand (`docs/TEST_SUITE.md`):
 | Sections of PubMed abstracts (three samples, 40-80 abstracts each) | 0.773-0.804 |
 | Whole WikiSection disease articles (12) | 0.748 |
 | Abstracts rebuilt from sentences of other abstracts (40) | 0.753 |
+
+With "the last few words", on the two token-level sets read so far (tuning documents, not a confirmation): doctor-patient
+conversations with the turns joined, 0.785 against 0.734 for always "doctor", 77 of 355 speaker changes found;
+CoAuthor sessions (who wrote each word, the person or GPT-3), 0.721 against 0.72 for always "person": the question
+cannot see authorship.
 
 **Limits.** The reading trails a switch, because the text before it is still in the cache: on news the reader gives
 the new state about 0.3 of its probability in the first 8 tokens after a switch and about 0.6 at 32-63 tokens, so

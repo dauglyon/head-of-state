@@ -23,7 +23,7 @@ DEFAULT_MODEL = "h2oai/h2o-lightning-4b"
 # The settings every confirmed result used (experiments/scored_runs.py FROZEN): one option ordering, a reading at
 # every token, the cache rebuilt from the last 2,048 tokens when it reaches 8,192.
 QUESTION = dict(rotations=1, stride=1, persist=3, prior_power=0.0, max_ctx=8192, keep_ctx=2048)
-UNIT = "the last few sentences"
+UNIT = "the last few words"
 
 
 def question_readings(reader, ids):

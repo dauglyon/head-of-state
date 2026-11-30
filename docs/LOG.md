@@ -1787,3 +1787,7 @@ given in this repository's layout and reproduce from the same code.
   model): evidence for the true state +0.260 nats per token with the state sentence followed by only the last 2-3
   tokens, +0.088 with 8-12, +0.004 with 30-45, +0.013 with the sentence at the start of the stream. The more text after
   the statement, the less it moves the next-token prediction; the best case is under the ~0.5 a 13-token run needs.
+- The question's unit "the last few words" (owner, 2026-11-30: a stream reader should not judge sentences), in the tool and
+  tested on the token-level tuning sets (`experiments/unit_words.py`; one reader, Viterbi with per-state mean lengths):
+  doctor-patient 0.785 · 77/355 · 0.8 against 0.797 · 72/355 · 1.0 with "the last turn"; CoAuthor 0.721 · 1/338 against
+  0.722 · 2/338 with "the last few sentences". About level; on 8 encounters the differences are not meaningful.
