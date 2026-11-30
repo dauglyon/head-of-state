@@ -237,3 +237,12 @@ earlier by the current-sentence reading; (B) the same on the faster method's rea
 lag-aware decoder in place of Viterbi (rise fitted on its tuning readings). Primary: (B) against (A) on each set.
 Pre-stated reading outside the family: (C) against (B). Declared lengths 270 / 30 / 270 (`experiments/confirm_fast.py`;
 a second session fixes the analysis before the run).
+Its analysis, fixed by the second session after the run had started and before any record was opened
+(`/tmp/hos-stats/k9_confirm_fast.py`, sha256 starting 46081a451b55878a; decode code pinned as git blobs: confirm_fast.py
+3e94da3c, lag_viterbi.py 24f3edaa, refine.py 9641a8cd, settle.py 0ec37606, catalogue_question.py 7e31ac1c): (B) against
+(A) per set, sign-flip on per-document differences, Holm at 5% across three; guards with the 5% tolerance (m = 2 / 6 /
+2); (C) minus (B) supported only when its interval lies above zero. Detectable at these sizes (80% power, p <= 0.05):
+about 3 points on PubMed, 4.6-6.4 on news and cut, so on news and cut "not established" is the likely outcome for a
+gain of the tuning size and is not to be read as "no difference". A second reading: "no worse than the old default by
+more than 2 points", supported on a set when the lower end of (B) minus (A)'s by-document interval is above -0.020.
+Not measurable: either method's speed alone (all four readers were stepped together).
