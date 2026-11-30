@@ -1637,3 +1637,14 @@ given in this repository's layout and reproduce from the same code.
   establish. It does not replace the old default without loss. Stated with the result: run() changed after the
   analysis was fixed (two two-row passes from news stream 6 on); the fused step is new since k7; the records do not
   measure either method's speed alone. (results/confirm_fast.md)
+- Activation directions as the switch placer, in place of the current-sentence reader (second session, exploratory,
+  CPU; its g4/g5 scripts on `experiments/runs/activations/`). Difference-of-means directions fitted on other documents
+  of the set from the main reader's own top state (no true labels), read on the held-out document, used to move each
+  settled switch earlier as the current-sentence reading does. PubMed 141-180: decode 1 0.804, the current-sentence
+  reader as placer 0.830; directions as placer 0.827-0.842 by layer, best at layer 20 (0.842 · 106/134 · 51 false;
+  +0.012 [+0.002, +0.024] over the current-sentence reader); layer chosen on random halves (layer 20 in 97% of
+  splits), held out +0.011 [+0.001, +0.022]. News seeds 0 and 2 (3 streams each): about level with the
+  current-sentence reader; whole articles: decode 1 0.675 -> 0.688-0.703. As a labeller the directions stay below
+  asking (PubMed 0.64-0.76 against 0.79), and true labels give no better directions with this estimator. Layers 16-20
+  best, 6 and 8 worst. The activations come from the main reader's own pass, so this placer costs no second reader.
+  Next: the same on the read confirm_fast sets, the cut set above all.
