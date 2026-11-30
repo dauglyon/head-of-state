@@ -5,7 +5,7 @@ Hidden-state inference from plain-English descriptions.
 
 Head of State labels a text stream with hidden states (regimes) defined in plain English at run time.
 For every token it reports a probability for each state and the likeliest state, and it marks where the
-state changes. Nothing is trained: the language model's weights are not changed and no classifier is fitted.
+state changes. Nothing is trained: the language model's weights are not changed and no classifier is fitted to labelled data.
 
 A state is a name and a one-line description. The built-in demo, a support call, uses five:
 
@@ -46,8 +46,25 @@ joins) 0.892 to 0.918; the sections of PubMed abstracts (80) 0.796 to 0.814; who
 on seven of eight unread samples, and nothing on the whole articles. The five readers cost 276 ms per token with four
 states and 430 ms with ten on an RTX 3060, with the convolution kernel below.
 
+**Limits.** In all four confirmation sets the states change at sentence starts (508 of 520 switches), and step 3 lets
+a segment begin only there; the method has not been tested where states change inside sentences. In a test built for
+that (news articles cut at random words, 30 of 36 switches inside a sentence), the earlier two-reader method (main and
+current-sentence readers, plain Viterbi) placed 19 of the 30 within 16 tokens. Readings trail a switch: on news the
+main reader gives the new state about 0.3 of its probability in the first 8 tokens after a switch and about 0.6 at
+32-63 tokens. Related states whose words overlap (symptom, mechanism, prognosis) are confused a whole section at a
+time.
+
+**In progress** (`docs/LOG.md`). A faster layout lists the state descriptions once before the text and only the names
+after the question; with two readers it costs 97 ms per token with four states. On unread PubMed abstracts it beat the
+two-reader method above by 3.9 points; on text cut inside sentences it placed fewer switches (12 of 30 against 19):
+its main reader already misses them before placing, and turns more slowly after a switch on news text. In that layout,
+directions read from the main reader's own activations, fitted to its own answers with no labels, placed switches
+about as well as the current-sentence reader on already-read news and PubMed documents (exploratory), at no extra cost
+per token.
+
 The design the project is working towards reads the model's prediction of the next token once per state, instead of
-asking a question; that emission is weaker so far (`docs/method.md`, `docs/LOG.md`).
+asking a question. It points the right way but is too weak to place switches; computing it in float16, with a tenth of
+bfloat16's rounding error, did not change that (`docs/method.md`).
 
 **Status: early prototype, with no settled use case yet.** Descriptions of problems that resemble this one
 are welcome in the issue tracker.

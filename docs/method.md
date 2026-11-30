@@ -33,10 +33,13 @@ refine.py`, `src/head_of_state/batched.py`; run by the command-line tool by defa
    the record ("current sentence:"), with neutral option names. Each settled switch from state A to B is moved back
    over the tokens before it while that reading prefers B to A there and they are still labelled A, at most 128
    tokens. Switches only move earlier; a short run between two switches can be absorbed.
-5. **Batching.** All five readers are stepped together: one forward pass per token for their cache updates and one
-   for their branches, with the caches stacked (key/value tensors left-padded and masked, DeltaNet states stacked by
-   row, per-row positions). A reading differs from one-by-one reading by at most 0.13 in letter log-probability
-   (bfloat16 arithmetic depends on the batch shape), with the same likeliest state.
+5. **Batching.** All five readers are stepped together in one forward pass per token. The new token leads each
+   reader's branch row; afterwards each cache keeps that token and drops the branch: the attention layers keep its
+   keys and values, and the Gated DeltaNet layers, which return only the state after a whole input, run the recurrence
+   on the first token alone, keep that state and continue through the branch from it
+   (`head_of_state.batched.step_fused`). Caches of different lengths are stacked by left-padding and masking, with
+   per-row positions. A reading differs from one-by-one reading by at most 0.13 in letter log-probability (bfloat16
+   arithmetic depends on the batch shape), with the same likeliest state on 99.6-100% of readings.
 
 Confirmed on four sets of unread documents with the comparison and its analysis fixed beforehand (`docs/TEST_SUITE.md`,
 `docs/LOG.md` 2026-11-29): steps 2-3 against steps 1, 3 (switches anywhere) and 4 alone, token accuracy, news topics
@@ -88,7 +91,9 @@ Where the state is stated decides how much it moves the prediction (`docs/LOG.md
   alone it labels 0.63 of news tokens and 0.55 of disease-section tokens; written back into the stream as the live
   decoder decides, wrong labels compound (0.48).
 - bfloat16 arithmetic on this model differs between two ways of splitting the same computation by a few tenths of a
-  nat per sentence in the difference between two states, about the size of the per-sentence evidence above.
+  nat per sentence in the difference between two states, about the size of the per-sentence evidence above. In float16
+  the difference is a tenth as large, and the branch reader decodes exactly as before (0.627 on seed-0 news): the
+  rounding is not what limits this emission.
 
 The command-line tool's next-token readout is the earlier catalogue form, which reads the head at the start of a chat
 reply ("Next word:") and so predicts an answer's first token, not the text's continuation (the actual next token's
@@ -114,13 +119,30 @@ Related section types whose words overlap (symptom, mechanism, prognosis) are co
 
 ## Cost
 
-On an RTX 3060 (12 GB) with H2O-Lightning-4B, with the `causal_conv1d` kernel (`uv sync --extra kernels`): the main and
-five readers of the default readout batched, one forward pass per token, 276 ms per token with 4 states and 430 with 10 (the first 400 tokens of
-a seed-0 stream); the main and current-sentence readers alone, 179 and 252. Almost all of it is the question branch (118–205 tokens with 4–10
-states), recomputed after every token. Listing the descriptions once before the record and only the letters and names
-after the question cuts the branch to 61-86 tokens (4-10 states) and, on two tuning sets, was both faster and more accurate
-(`experiments/catalogue_question.py`); it is not yet confirmed. Without any names after the question the readout is
-much worse: the letters' meanings are then thousands of tokens back.
+On an RTX 3060 (12 GB) with H2O-Lightning-4B, the `causal_conv1d` kernel (`uv sync --extra kernels`) and one forward
+pass per token, measured on the first 400 tokens of a seed-0 stream (4 / 10 states): the five readers of the default
+readout 276 / 430 ms per token; the main and current-sentence readers 144 / 217; the main reader alone 68 / 111. Almost
+all of it is the question branch (118-205 tokens with 4-10 states), recomputed after every token: each question token's
+representation depends on the text before it, so none of that work can be reused.
+
+## Work in progress (`docs/LOG.md`, 2026-11-29)
+
+- **A faster layout.** The descriptions are listed once in the cached instruction before the record, and only the
+  letters and names follow the question (`h2o.CatalogueH2OReader`, `names_in_question=True`): branches of 61-86 tokens,
+  47 / 62 ms per token for one reader, 97 / 111 for two. With only the question after the text the readout is much
+  worse, because the letters' meanings are then thousands of tokens back. Confirmed against the two-reader method on
+  unread PubMed abstracts (+3.9 points); not established on news (+2.0) or on news cut inside sentences (-3.8), where it
+  places fewer switches (12 of 30 against 19) because its main reader turns more slowly after a switch on news text.
+  Under test: repeating the first words of each description after the question.
+- **A decoder told how readings trail a switch** (`experiments/lag_viterbi.py`). Its state carries the tokens since the
+  last switch and the old state, and its emission blends the two states' readings by the measured rise of the new
+  state's share. With one reader it beats plain Viterbi on every read set, mostly with fewer false switches; fitted
+  without labels (on the readout's own switches) it keeps about half of that gain.
+- **Directions as the placer.** Difference-of-means directions in the main reader's own activations (layers 16-24),
+  fitted to its own answers with no labels, move switches earlier about as well as the current-sentence reader, at no
+  extra cost per token (exploratory, read documents).
+- **Asking the reader where its switch is** (one question per switch, or a second question at every token) did not beat
+  Viterbi's own placement. Writing the decoder's live state back into the text made the next-token emission worse.
 
 ## Readouts tried before
 
