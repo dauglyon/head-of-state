@@ -1674,3 +1674,8 @@ given in this repository's layout and reproduce from the same code.
   now records only. README and docs/method.md give this method's own confirmed figures (the baseline decode of every
   confirmation: news 0.848-0.868, PubMed 0.773-0.804, articles 0.748, rebuilt abstracts 0.753). Work now: matching the
   sentence-based results at the token level with at most two readers.
+- The lag-aware decoder with no labels and no sentences (exploratory, CPU; main reader's readings on the read confirm_fast
+  sets): rise curve fitted on the reader's own Viterbi switches, then re-fitted on the lag-aware decoder's own switches
+  for three rounds (hard-EM). It settles at 0.61 / 0.78 / 0.82 / 0.86 (d = 0 / 8 / 32 / 63), far from the 0.26 / 0.58 /
+  0.71 / 0.78 of true switches: the decoder's own switches stay late. Accuracy news 0.817, PubMed 0.792, cut 0.887,
+  against one-reader Viterbi 0.822 / 0.780 / 0.872 and the current-sentence reader's placing 0.881 / 0.794 / 0.903.

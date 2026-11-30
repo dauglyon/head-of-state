@@ -97,7 +97,8 @@ class TargetedH2OReader(H2OReader):
     sentence matches this description") and normalises the K yes-probabilities, instead of one choice.
     A recent-text-only record is obtained with `keep_ctx` (tokens kept) and a small `max_ctx`.
     """
-    span_kind: str = "sentence"            # "sentence", "line", or "passage" (the last `span_sentences` sentences)
+    span_kind: str = "sentence"            # "sentence", "line", "passage" (the last `span_sentences` sentences),
+                                           # or "tokens" (the last `max_span` tokens)
     span_sentences: int = 3
     question_text: str = "Which option describes the current sentence?"
     option_names: list | None = None
@@ -127,9 +128,10 @@ class TargetedH2OReader(H2OReader):
         return "\nquestion: " + self.question_text + "\noptions:\n" + "\n".join(lines)
 
     def _span_open(self) -> str:
+        name = "most recent text" if self.span_kind == "tokens" else f"current {self.span_kind}"
         if self.record_format == "json":
-            return f'","current_{self.span_kind}":"'
-        return f"\n\ncurrent {self.span_kind}:\n"
+            return f'","{name.replace(" ", "_")}":"'
+        return f"\n\n{name}:\n"
 
     def _span_close(self) -> str:
         return '"}' if self.record_format == "json" else ""
@@ -174,8 +176,11 @@ class TargetedH2OReader(H2OReader):
 
     def _span(self) -> list[int]:
         """Tokens of the current sentence or line: back to the last boundary token. If the newest token is
-        itself a boundary, the span is the sentence or line it just closed."""
+        itself a boundary, the span is the sentence or line it just closed. With span_kind "tokens": the last
+        max_span tokens, with no boundary of any kind."""
         st = self.stream
+        if self.span_kind == "tokens":
+            return st[-self.max_span:]
         end = len(st)
         i = end - 1
         if i >= 0 and self._is_boundary(st[i]):
