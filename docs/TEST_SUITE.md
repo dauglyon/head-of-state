@@ -246,3 +246,10 @@ about 3 points on PubMed, 4.6-6.4 on news and cut, so on news and cut "not estab
 gain of the tuning size and is not to be read as "no difference". A second reading: "no worse than the old default by
 more than 2 points", supported on a set when the lower end of (B) minus (A)'s by-document interval is above -0.020.
 Not measurable: either method's speed alone (all four readers were stepped together).
+
+Owner's rulings on test sets (2026-11-30, typed to the second session): test sets must have state changes that can
+fall at any token; sets whose changes sit at sentence, line or section boundaries do not qualify (PubMed RCT sentences,
+the joined news articles, WikiSection sections, AMI agenda items, WikiSection en_city). Test cases are not chosen by
+what the tool can do: short runs are a requirement it does not yet meet, not a reason to drop a set ("It's not that it
+shouldn't be able to handle short runs"). The sentence-based results above were confirmed on sets that no longer
+qualify and need re-testing on token-level sets.

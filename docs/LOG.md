@@ -1696,3 +1696,7 @@ given in this repository's layout and reproduce from the same code.
   10k tokens; PubMed 0.792 -> 0.790 / 0.806 / 0.811 / 0.811 at about 0.4k / 0.8k / 1.7k / 3.4k; cut 0.887 -> 0.869 /
   0.893 / 0.896 / 0.896. The gain comes from the first 2-5 thousand tokens and then levels off, below the two-reader
   sentence-based placing on news and cut and above it on PubMed. A pool of one document is no better than none.
+- Owner's rulings on test sets (2026-11-30; docs/TEST_SUITE.md): changes must be able to fall at any token, and short
+  runs are a requirement, not a reason to exclude a set. The doctor-patient transcripts without line breaks (2026-11-26:
+  0.793 against 0.734 for always "doctor", 67 of 355 changes placed) are a valid test the tool fails, not out of scope.
+  Next: those encounters read at every token, with activations for the direction read (`experiments/aci_every_token.py`).
