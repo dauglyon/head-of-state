@@ -1,13 +1,9 @@
 """Head of State: label every token of a text stream with hidden states defined in plain English.
 
-Default readout ("question"), the decode confirmed on four sets of unread documents: at every token the model is
-asked, in a temporary branch after the text so far, which state description fits the last few sentences. A main
-reader asks this over the whole text, three fresh readers over the text since each of the last three sentence starts,
-and a fifth over the current sentence alone; all five are stepped together in one batched pass per step. A decoder
-over (segment start, state) lets a new segment begin only at a sentence start, using the geometric mean of the fresh
-and main readings while the fresh reader lives (head_of_state.segments); its max-product forward pass gives the live
-state at each token and its Viterbi path the settled segments, and each settled switch is moved back to where the
-current-sentence reading first favoured the new state (head_of_state.refine).
+Default readout ("question"): at every token, as it arrives, the model is asked in a temporary branch after the text
+so far which state description fits the most recent text; the probabilities of the option letters are that token's
+reading. An HMM-like decoder with sticky transitions turns the readings into a live state at every token (forward
+pass) and settled segments (Viterbi). Nothing waits for a sentence or any other unit to end.
 
 "next-token": the designed emission, the model's prediction of the next token once per state (head_of_state.
 next_token); weaker so far.
@@ -62,26 +58,6 @@ def batched_readings(readers, ids, model):
     return [np.exp(np.asarray([row[i] for row in rows], dtype=np.float64)) for i in range(len(readers))]
 
 
-def confirmed_readings(main, sent, pool, ids, model, starts):
-    """Main, current-sentence and fresh readers stepped together. A fresh reader starts at each sentence start after
-    the first token, replacing the oldest once len(pool) are alive. Returns (main [T, K] probabilities, sentence [T, K]
-    probabilities, {start: [[K log-probabilities] per token]} for the fresh readers)."""
-    from .batched import step_fused as step
-    main.reset(); sent.reset()
-    live, fresh, m, q = [], {}, [], []
-    free = list(pool)
-    for t, x in enumerate(ids):
-        if starts[t] and t > 0:
-            rd = free.pop(0) if free else live.pop(0)[1]
-            rd.reset()
-            live.append((t, rd)); fresh[t] = []
-        rows = step(model, [main, sent] + [rd for _, rd in live], x)
-        m.append(rows[0]); q.append(rows[1])
-        for (st, _), row in zip(live, rows[2:]):
-            fresh[st].append(row)
-    return np.exp(np.asarray(m, dtype=np.float64)), np.exp(np.asarray(q, dtype=np.float64)), fresh
-
-
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
     ap.add_argument("--model", default=DEFAULT_MODEL,
@@ -93,9 +69,7 @@ def main():
     ap.add_argument("--segment-length", type=float, default=30.0,
                     help="declared typical segment length in tokens (default 30): the transition model")
     ap.add_argument("--readout", choices=["question", "next-token"], default="question",
-                    help="question (default): asks at every token which state fits the recent text, with readers\n"
-                         "restarted at recent sentence starts; switches moved earlier by the same question about\n"
-                         "the current sentence;\n"
+                    help="question (default): asks at every token which state fits the recent text;\n"
                          "next-token: the designed per-state next-token emission")
     ap.add_argument("--save", help="write the per-token readings, live and settled labels to this JSON file")
     a = ap.parse_args()
@@ -128,24 +102,15 @@ def main():
 
     pos = np.arange(1, len(ids) + 1)
     if a.readout == "question":
-        from .h2o import H2OReader, TargetedH2OReader
-        from .refine import refine_switches
-        from .segments import FRESH, decode, sentence_starts
+        from .h2o import H2OReader
         qr = H2OReader(model, tok, states, unit=UNIT, **QUESTION)
-        sr = TargetedH2OReader(model, tok, states, span_kind="sentence", **QUESTION,
-                               question_text="Which option describes the current sentence?",
-                               option_names=[f"s{i + 1}" for i in range(len(states))])
         if len(qr.head_ids) + len(ids) + 512 < QUESTION["max_ctx"]:
-            fresh_readers = [H2OReader(model, tok, states, unit=UNIT, **QUESTION) for _ in range(FRESH)]
-            e, q, fresh = confirmed_readings(qr, sr, fresh_readers, ids, model, sentence_starts(tok, ids))
-            live, settled = decode(e, fresh, a.segment_length)
-            settled = refine_switches(settled, q)
-        else:                    # longer than the cache: main and sentence readers one by one, with re-anchoring
-            print("text longer than the cache: fresh readers off, readers run one by one")
-            e, q, fresh = question_readings(qr, ids), question_readings(sr, ids), {}
-            live = online_labels(e, pos, a.segment_length)
-            settled = refine_switches(settled_labels(e, pos, a.segment_length), q)
-        saved = {"readings": e.tolist(), "sentence_readings": q.tolist(), "fresh_readings": fresh}
+            (e,) = batched_readings([qr], ids, model)          # one forward pass per token
+        else:                                                   # longer than the cache: re-anchoring reader
+            e = question_readings(qr, ids)
+        live = online_labels(e, pos, a.segment_length)
+        settled = settled_labels(e, pos, a.segment_length)
+        saved = {"readings": e.tolist()}
     else:
         reader = StatedNextTokenReader(model, tok, states, form="catalogue")
         state_lp, _ = reader.emissions(ids)

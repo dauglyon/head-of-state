@@ -1668,3 +1668,9 @@ given in this repository's layout and reproduce from the same code.
   / 0.61; PubMed 0.58 / 0.68 / 0.80 against 0.50 / 0.61 / 0.76). Hypothesis, not tested: after the question the faster
   layout repeats only the names, which describe PubMed's sections ("methods", "results") but not news topics ("world",
   "business"), whose descriptions are then thousands of tokens back.
+- The tool no longer uses sentences (2026-11-30, owner: a stream only knows a sentence once it has ended). Its default
+  is the main question reader with Viterbi: one reader, one forward pass per token, a switch at any token; demo settled
+  0.882 (live 0.841), against 0.927 for the five-reader method and 0.910 for the two-reader one, both sentence-based and
+  now records only. README and docs/method.md give this method's own confirmed figures (the baseline decode of every
+  confirmation: news 0.848-0.868, PubMed 0.773-0.804, articles 0.748, rebuilt abstracts 0.753). Work now: matching the
+  sentence-based results at the token level with at most two readers.

@@ -26,6 +26,7 @@ H2O_SYSTEM = ("You are a decision engine. You read a record and answer one quest
 H2O_QUESTION = ("Which state is the most recent part of the record in? Judge only {unit}, "
                 "not the record as a whole.")
 H2O_CHOICE_TEMPERATURE = 0.75
+SHORT_WORDS = 4          # words of each description repeated after the question with names_in_question="short"
 _SPLIT = "␞STREAM␞"
 
 
@@ -74,7 +75,11 @@ class CatalogueH2OReader(H2OReader):
 
     def _question(self, shift: int) -> str:
         q = "\nquestion: " + H2O_QUESTION.format(unit=self.unit)
-        if self.names_in_question:
+        if self.names_in_question == "short":       # name and the first words of its description
+            q += "\noptions:\n" + "\n".join(
+                f"{string.ascii_uppercase[i]}) {n}: {' '.join(self.states[n].split()[:SHORT_WORDS])}"
+                for i, n in enumerate(self.names))
+        elif self.names_in_question:
             q += "\noptions:\n" + "\n".join(f"{string.ascii_uppercase[i]}) {n}" for i, n in enumerate(self.names))
         return q
 

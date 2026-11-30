@@ -8,7 +8,13 @@ emissions, a sticky transition model supplies the dynamics, and nothing is train
 ## The readout in use: a question at every token
 
 `src/head_of_state/h2o.py` (`H2OReader`, `TargetedH2OReader`), `src/head_of_state/segments.py`, `src/head_of_state/
-refine.py`, `src/head_of_state/batched.py`; run by the command-line tool by default.
+refine.py`, `src/head_of_state/batched.py`.
+
+The command-line tool uses step 1 alone with plain Viterbi: one reader, read at every token as the text arrives, and
+a switch may start at any token. Steps 2-4 are a record of what was confirmed, not part of the tool: each depends on
+sentence boundaries (readers restarted at sentence starts, segments allowed to begin only there, a reader of the
+current sentence), which a stream knows only after a sentence has ended, and every set on which they were confirmed had
+almost all of its switches at sentence starts (508 of 520).
 
 1. **Main reader.** The text sits in the user turn of the model's chat format after a fixed instruction ("You are a
    decision engine ... record: "). Each text token is fed once and stays in the key/value cache. At every token a
@@ -33,7 +39,7 @@ refine.py`, `src/head_of_state/batched.py`; run by the command-line tool by defa
    the record ("current sentence:"), with neutral option names. Each settled switch from state A to B is moved back
    over the tokens before it while that reading prefers B to A there and they are still labelled A, at most 128
    tokens. Switches only move earlier; a short run between two switches can be absorbed.
-5. **Batching.** All five readers are stepped together in one forward pass per token. The new token leads each
+5. **Batching.** The readers are stepped together in one forward pass per token. The new token leads each
    reader's branch row; afterwards each cache keeps that token and drops the branch: the attention layers keep its
    keys and values, and the Gated DeltaNet layers, which return only the state after a whole input, run the recurrence
    on the first token alone, keep that state and continue through the branch from it
@@ -120,8 +126,8 @@ Related section types whose words overlap (symptom, mechanism, prognosis) are co
 ## Cost
 
 On an RTX 3060 (12 GB) with H2O-Lightning-4B, the `causal_conv1d` kernel (`uv sync --extra kernels`) and one forward
-pass per token, measured on the first 400 tokens of a seed-0 stream (4 / 10 states): the five readers of the default
-readout 276 / 430 ms per token; the main and current-sentence readers 144 / 217; the main reader alone 68 / 111. Almost
+pass per token, measured on the first 400 tokens of a seed-0 stream (4 / 10 states): the tool's one reader 68 / 111 ms
+per token; with the current-sentence reader of step 4 beside it, 144 / 217. Almost
 all of it is the question branch (118-205 tokens with 4-10 states), recomputed after every token: each question token's
 representation depends on the text before it, so none of that work can be reused.
 
