@@ -1690,3 +1690,9 @@ given in this repository's layout and reproduce from the same code.
   the other documents' own answers. News 0.848 · 33/44, PubMed 0.807 · 85/129, cut 0.896 · 24/36, against the
   sentence-based two-reader placing 0.881 · 33/44, 0.794 · 81/129, 0.903 · 24/36. Ahead on PubMed, close on cut, 3.3
   points behind on news.
+- How the direction placer grows with unlabelled text (`experiments/direction_pool_curve.py`, exploratory, read
+  confirm_fast sets; results/direction_pool_curve.png). Directions fitted on n other documents (20 random draws), used
+  after the label-free lag-aware decode: news 0.817 (none) -> 0.819 / 0.838 / 0.848 / 0.849 at about 1.2k / 2.5k / 5k /
+  10k tokens; PubMed 0.792 -> 0.790 / 0.806 / 0.811 / 0.811 at about 0.4k / 0.8k / 1.7k / 3.4k; cut 0.887 -> 0.869 /
+  0.893 / 0.896 / 0.896. The gain comes from the first 2-5 thousand tokens and then levels off, below the two-reader
+  sentence-based placing on news and cut and above it on PubMed. A pool of one document is no better than none.

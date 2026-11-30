@@ -1,0 +1,108 @@
+{
+ "news": [
+  {
+   "pool_documents": 0,
+   "pool_tokens": 0.0,
+   "accuracy": 0.8171589310829818
+  },
+  {
+   "pool_documents": 1,
+   "pool_tokens": 1239.9625,
+   "accuracy": 0.8189973879847298
+  },
+  {
+   "pool_documents": 2,
+   "pool_tokens": 2491.608333333333,
+   "accuracy": 0.8384401580604113
+  },
+  {
+   "pool_documents": 4,
+   "pool_tokens": 4976.829166666666,
+   "accuracy": 0.8483926059875427
+  },
+  {
+   "pool_documents": 8,
+   "pool_tokens": 9968.033333333333,
+   "accuracy": 0.8494441095706918
+  },
+  {
+   "pool_documents": 11,
+   "pool_tokens": 13686.75,
+   "accuracy": 0.848235215323823
+  }
+ ],
+ "pubmed": [
+  {
+   "pool_documents": 0,
+   "pool_tokens": 0.0,
+   "accuracy": 0.7924705882352941
+  },
+  {
+   "pool_documents": 1,
+   "pool_tokens": 423.66375,
+   "accuracy": 0.7898264705882353
+  },
+  {
+   "pool_documents": 2,
+   "pool_tokens": 832.765,
+   "accuracy": 0.8055029411764706
+  },
+  {
+   "pool_documents": 4,
+   "pool_tokens": 1701.18375,
+   "accuracy": 0.8105117647058824
+  },
+  {
+   "pool_documents": 8,
+   "pool_tokens": 3427.105,
+   "accuracy": 0.8106264705882353
+  },
+  {
+   "pool_documents": 16,
+   "pool_tokens": 6785.39125,
+   "accuracy": 0.810535294117647
+  },
+  {
+   "pool_documents": 32,
+   "pool_tokens": 13601.4225,
+   "accuracy": 0.8092911764705882
+  },
+  {
+   "pool_documents": 39,
+   "pool_tokens": 16575.0,
+   "accuracy": 0.8071764705882353
+  }
+ ],
+ "cut": [
+  {
+   "pool_documents": 0,
+   "pool_tokens": 0.0,
+   "accuracy": 0.8872480403135499
+  },
+  {
+   "pool_documents": 1,
+   "pool_tokens": 1194.9666666666667,
+   "accuracy": 0.8685820268756999
+  },
+  {
+   "pool_documents": 2,
+   "pool_tokens": 2401.820833333333,
+   "accuracy": 0.8925636898096304
+  },
+  {
+   "pool_documents": 4,
+   "pool_tokens": 4743.179166666667,
+   "accuracy": 0.8955977043673012
+  },
+  {
+   "pool_documents": 8,
+   "pool_tokens": 9534.383333333333,
+   "accuracy": 0.8957376819708847
+  },
+  {
+   "pool_documents": 11,
+   "pool_tokens": 13097.333333333334,
+   "accuracy": 0.895506718924972
+  }
+ ]
+}
