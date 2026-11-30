@@ -264,7 +264,7 @@ against always "doctor"; changes found by run length. Chosen on the 8 test1 enco
 (19 encounters, 23,969 tokens, 925 speaker changes; `experiments/confirm_guide.py`; a second session fixes the analysis
 before any record is read).
 Its analysis, fixed by the second session before any record was read (`analysis/registered/k10_confirm_guide.py`, sha256
-as fixed starting 67c72d766e9df174): (G) against (N), one two-sided sign-flip test at 5% on per-encounter differences,
+as fixed starting 67c72d766e9df174; the repository copy differs only in its import paths, line 56): (G) against (N), one two-sided sign-flip test at 5% on per-encounter differences,
 guards with m = 46; R1 each arm against always "doctor"; R2 by true run length per speaker; R3, stated before the data
 because on tuning the guide's gain was mostly a shift toward "doctor" (doctor's tokens 0.799 -> 0.882, patient's 0.746
 -> 0.684; short patient runs worse): "the gain is more than a shift toward the commoner speaker", supported only when

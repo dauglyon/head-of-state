@@ -1805,3 +1805,13 @@ given in this repository's layout and reproduce from the same code.
   P(model) 0.830 on GPT-3's tokens, 0.778 on the person's; accuracy 0.324 (always person 0.72). Dividing each reading by
   the stream's own running or overall mean reading (no labels): 0.403 / 0.484. The question cannot read authorship in
   this model, under any wording tried.
+- Guide B, confirmation on unread doctor-patient encounters (ACI valid, 19 encounters, 23,969 tokens, 925 changes; k10
+  fixed beforehand; results/confirm_guide.md). Always "doctor" 0.691; (N) no guide 0.799 · 221/925 · 0.7; (G) guide B
+  0.827 · 277/925 · 1.2. G against N +0.029 [+0.018, +0.039], p < 0.0001, 16 encounters better and 2 worse: established,
+  an improvement by the guards. But the pre-stated reading R3 is not supported: the mean of the two speakers' accuracies
+  moves 0.772 -> 0.784 [-0.002, +0.024]; the doctor's tokens right go 0.842 -> 0.897 and the patient's 0.701 -> 0.670,
+  and every patient run-length bin is worse. By the pre-stated rule the gain is more tokens right by answering "doctor"
+  more often, not better recognition of the speaker. Neither arm handles runs under 9 tokens (patient runs of 1-4 tokens
+  0.21 / 0.16 right). A run whose summed evidence exceeded what the transition table requires was labelled almost
+  without exception (470 of 471 without the guide), so the bound held on unread data. Not adopted in the tool: the owner
+  requires short runs to be handled, and the guide makes the short patient turns worse.
