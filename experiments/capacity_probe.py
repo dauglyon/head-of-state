@@ -60,7 +60,7 @@ def run(path, offload, label, per):
     from transformers import AutoModelForCausalLM, AutoTokenizer
     from head_of_state.h2o import TargetedH2OReader
     # bf16 throughout; a model larger than the GPU keeps part of its layers in CPU memory (slower, same arithmetic)
-    kw = dict(device_map="auto", max_memory={0: "10GiB", "cpu": "48GiB"}) if offload else dict(device_map="cuda")
+    kw = dict(device_map="auto", max_memory={0: "6GiB", "cpu": "48GiB"}) if offload else dict(device_map="cuda")
     tok = AutoTokenizer.from_pretrained(path)
     model = AutoModelForCausalLM.from_pretrained(path, dtype=torch.bfloat16, **kw).eval()
     r = TargetedH2OReader(model, tok, aci_bench.STATES, span_kind="tokens", max_span=8, rotations=1, stride=1,
