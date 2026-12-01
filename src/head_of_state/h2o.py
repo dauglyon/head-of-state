@@ -34,6 +34,7 @@ _SPLIT = "␞STREAM␞"
 class H2OReader(UnitReader):
     temperature: float = H2O_CHOICE_TEMPERATURE
     guide: str = ""                       # instructions placed before the record, in the cached part of the prompt
+    question_text: str = ""               # replaces H2O_QUESTION ({unit} is filled in); "" keeps the default
 
     def _template(self) -> tuple[str, str]:
         msgs = [{"role": "system", "content": H2O_SYSTEM},
@@ -47,7 +48,8 @@ class H2OReader(UnitReader):
         for slot in range(self.K):
             k = (slot + shift) % self.K
             lines.append(f"{string.ascii_uppercase[slot]}) {self.names[k]}: {self.states[self.names[k]]}")
-        return "\nquestion: " + H2O_QUESTION.format(unit=self.unit) + "\noptions:\n" + "\n".join(lines)
+        q = (self.question_text or H2O_QUESTION).format(unit=self.unit)
+        return "\nquestion: " + q + "\noptions:\n" + "\n".join(lines)
 
 
 
