@@ -18,4 +18,4 @@ f5788b16404e3f1cb5f0779d69fc443e54a7b91137dd8819a4ba3352086f7ae5  k8_impl_check.
 26940f688c00b0932b448408c6947676848e538043e45c435847d30d86e5f2ec  k9_confirm_fast.py  (this copy)
 67c72d766e9df1747f90ea3a7ab921f0d0e0a720e8c9bddcc172a9a72af30842  k10_confirm_guide.py  (as fixed, before the path change)
 cfb50facff4f57d8cb0072a837ddf740fa4ce2c352775ec5078dfcb781c1a1f1  k10_confirm_guide.py  (this copy)
-ca5dc0cfb0ec476a65a9d093503d9ace45ae455e046c817d52f90931964bab26  k11_confirm_phrasing.py
+ca5dc0cfb0ec476a65a9d093503d9ace45ae455e046c817d52f90931964bab26  k11_confirm_phrasing.py  (as fixed; this copy is byte-identical)
