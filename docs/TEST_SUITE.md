@@ -281,3 +281,12 @@ phrasing_study.py`). Its analysis, fixed by the second session before any record
 primary P6 against P0 on the mean of the two speakers' accuracies, one two-sided sign-flip test at 5% by encounter;
 guards G1, G2 (5% tolerance) and GS (neither speaker more than 0.010 lower); R1 against always "doctor"; R2 by run
 length; R4 short patient runs (1-8 tokens); R5 P6 against P3. Result: established, an improvement (docs/LOG.md).
+
+Two new token-level sets, confirmation (declared 2026-11-30, before any of these documents was read): UWB-ATCC
+recordings 40-239 (controller / pilot per word) and SemEval-2024 Task 8 Subtask C test texts 0-59 of the seed-0 shuffle
+(person / model per word). Readers: the tool's (M6) and a reader of only the last 8 tokens (R8); leans (each reader's
+mean reading on the tuning records, no labels) frozen beforehand. Decodes: (A) M6; (B) M6 with its lean divided out;
+(C) (B) plus R8 with its lean divided out. Analysis fixed by the second session before any record was read
+(`analysis/registered/k12_confirm_new_sets.py`, sha256 dcf84b168cb3734c; byte-identical copy): primary (B) against (A)
+on the mean of the two states' accuracies per set, Holm over two; guards on changes found and false changes; readings
+R0, R1, R5, R6 (AUC within documents), R7 (Subtask C error in words). Result in docs/LOG.md.

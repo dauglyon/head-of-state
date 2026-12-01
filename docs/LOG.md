@@ -1879,3 +1879,18 @@ given in this repository's layout and reproduce from the same code.
   the mean of the two to 0.783 (the readings trail by about two tokens) but leaves short turns where they were. Next:
   a second reader asking whether the speaker changed at a marked word (`experiments/change_reader.py`), decoded as
   evidence on the transition.
+- The two new token-level sets, confirmation (k12; `experiments/confirm_new_sets.py`, analysis fixed beforehand by the
+  second session, sha256 dcf84b16...; leans frozen from tuning records, sha256 5ce9ca50...). UWB-ATCC recordings 40-239
+  (200, 15,561 tokens, 617 speaker changes) and Subtask C test texts 0-59 (60, 18,132 tokens, one change each). Mean of
+  the two states' accuracies (state 0 / state 1) · token accuracy · changes found within 16 · predicted changes:
+  UWB, always "controller" 0.500 · 0.520: (A) the tool 0.527 (0.882 / 0.172) · 0.541 · 106 · 126; (B) lean divided
+  out 0.506 (0.558 / 0.454) · 0.508 · 196 · 252; (C) (B) plus the last-8-tokens reader 0.526 · 0.528 · 254 · 349.
+  Subtask C, always "model" 0.500 · 0.670: (A) 0.506 (0.011 / 1.000) · 0.674 · 1 · 2; (B) 0.655 (0.384 / 0.925) · 0.747 ·
+  14 · 46; (C) 0.609 · 0.667 · 20 · 95. Primary, (B) against (A), Holm over two: Subtask C +0.149 [+0.095, +0.209], p
+  0.0001, 39 texts better and 5 worse, an improvement; UWB -0.021 [-0.039, -0.003], p 0.046, worse. Ranking within a
+  document (AUC): UWB M6 0.485 (not above chance), Subtask C M6 0.697. Subtask C placement of the change, error in
+  words: (A) 81.5 (as always "model"), (B) 63.0 (published systems trained on the task's labels: 15.68-21.54, context
+  only). Conclusion: the tool does not tell controller from pilot inside a recording (its 0.527 comes from pooling
+  recordings, not from ranking inside one). On Subtask C it reads authorship weakly once its lean toward "model" is
+  divided out, labelling tokens better but placing the change poorly. Dividing out the lean helps on one set and hurts
+  on the other, so the tool does not adopt it.
