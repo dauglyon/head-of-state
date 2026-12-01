@@ -1894,3 +1894,14 @@ given in this repository's layout and reproduce from the same code.
   recordings, not from ranking inside one). On Subtask C it reads authorship weakly once its lean toward "model" is
   divided out, labelling tokens better but placing the change poorly. Dividing out the lean helps on one set and hurts
   on the other, so the tool does not adopt it.
+- A change reader (`experiments/change_reader.py`, tuning: doctor-patient test1 31-33, UWB tuning 1-40): the last 8
+  tokens quoted with a mark "|" before the newest token (C0) or 3 tokens back (C3), "Does a different person start
+  speaking at the mark | ?", decoded with the tool's reader as evidence on the transition into the marked token (an
+  arc-emission HMM; the yes/no reading divided by its mean, no labels). Doctor-patient: log-odds of "yes" at true
+  changes -1.68 against -2.21 elsewhere (AUC 0.763, C0); decoded with the tool's reader, mean of the two 0.896 ->
+  0.900, runs of 1-8 tokens 0.46 -> 0.46. UWB: AUC 0.489 / 0.554, nothing. Conclusion: the change question carries
+  about half a nat at a change, too little to move the decode.
+- Is it the model? (`experiments/capacity_probe.py`, the tool's prompt at sampled positions of test1 31-38, read; one
+  full pass per position; evidence for patient by true speaker and run length, AUC patient against doctor):
+  H2O-Lightning-4B 1-4 tokens AUC 0.30, 5-8 0.51, 17+ 0.93; Qwen3.5-4B (its base, an instruction model) 0.32 / 0.47 /
+  0.94. The decision tuning does not cause the inversion on short runs. Qwen3.5-9B next.
