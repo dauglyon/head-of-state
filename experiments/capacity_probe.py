@@ -1,6 +1,6 @@
 """Is the short-turn failure the model's or the question's? The tool's question at sampled positions, several models.
 
-    uv run --with bitsandbytes python -I experiments/capacity_probe.py <model path or id> [--4bit] [--label NAME]
+    uv run python -I experiments/capacity_probe.py <model path or id> [--offload] [--per N] [--label NAME]
     uv run python -I experiments/capacity_probe.py report
 
 On turns shorter than about 8 tokens the tool's reader (H2O-Lightning-4B) gives evidence of the wrong sign for both
@@ -55,21 +55,21 @@ def positions():
     return docs, out
 
 
-def run(path, four_bit, label):
+def run(path, offload, label, per):
     import torch
     from transformers import AutoModelForCausalLM, AutoTokenizer
     from head_of_state.h2o import TargetedH2OReader
-    kw = {}
-    if four_bit:
-        from transformers import BitsAndBytesConfig
-        kw["quantization_config"] = BitsAndBytesConfig(load_in_4bit=True, bnb_4bit_quant_type="nf4",
-                                                       bnb_4bit_compute_dtype=torch.bfloat16)
+    # bf16 throughout; a model larger than the GPU keeps part of its layers in CPU memory (slower, same arithmetic)
+    kw = dict(device_map="auto", max_memory={0: "10GiB", "cpu": "48GiB"}) if offload else dict(device_map="cuda")
     tok = AutoTokenizer.from_pretrained(path)
-    model = AutoModelForCausalLM.from_pretrained(path, dtype=torch.bfloat16, device_map="cuda", **kw).eval()
+    model = AutoModelForCausalLM.from_pretrained(path, dtype=torch.bfloat16, **kw).eval()
     r = TargetedH2OReader(model, tok, aci_bench.STATES, span_kind="tokens", max_span=8, rotations=1, stride=1,
                           persist=3, prior_power=0.0, max_ctx=8192, keep_ctx=2048,
                           question_text="Which option do these most recent words belong to?")
     docs, pos = positions()
+    if per < PER:                                  # a subset of the same positions: the first `per` of each class
+        seen = {}
+        pos = [p for p in pos if seen.setdefault((p["state"], p["band"]), []).append(1) or len(seen[(p["state"], p["band"])]) <= per]
     OUT.mkdir(parents=True, exist_ok=True)
     rows = []
     for p in pos:
@@ -92,8 +92,13 @@ def auc(pos, neg):
 
 def report():
     print("evidence for patient, log P(patient) - log P(doctor), mean by true speaker and run length; AUC patient vs doctor")
-    for f in sorted(OUT.glob("*.json")):
-        rows = json.loads(f.read_text())
+    files = sorted(OUT.glob("*.json"))
+    keep = None
+    for f in files:                                # compare every model on the positions all of them read
+        k = {(x["doc"], x["end"]) for x in json.loads(f.read_text())}
+        keep = k if keep is None else keep & k
+    for f in files:
+        rows = [x for x in json.loads(f.read_text()) if (x["doc"], x["end"]) in keep]
         e = {(s, b): [x["logp"][1] - x["logp"][0] for x in rows if x["state"] == s and x["band"] == b] for s in (0, 1) for b in BANDS}
         cells = [f"{b}: patient {np.mean(e[(1, b)]):+.2f} doctor {np.mean(e[(0, b)]):+.2f} AUC {auc(e[(1, b)], e[(0, b)]):.2f}"
                  for b in BANDS]
@@ -105,4 +110,5 @@ if __name__ == "__main__":
         report()
     else:
         label = sys.argv[sys.argv.index("--label") + 1] if "--label" in sys.argv else Path(sys.argv[1]).name
-        run(sys.argv[1], "--4bit" in sys.argv, label)
+        per = int(sys.argv[sys.argv.index("--per") + 1]) if "--per" in sys.argv else PER
+        run(sys.argv[1], "--offload" in sys.argv, label, per)
