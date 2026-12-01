@@ -1815,3 +1815,8 @@ given in this repository's layout and reproduce from the same code.
   0.21 / 0.16 right). A run whose summed evidence exceeded what the transition table requires was labelled almost
   without exception (470 of 471 without the guide), so the bound held on unread data. Not adopted in the tool: the owner
   requires short runs to be handled, and the guide makes the short patient turns worse.
+- The designed emission with the statement kept close (`experiments/near_statement.py`; doctor-patient test1 31-32, 2,388
+  tokens): at every token, "The next stretch is in state: <k>" placed d tokens before the predicted token, after the
+  approved opening and the text before. Evidence for the true speaker, nats per token, patient's / doctor's tokens:
+  d = 2 +0.067 / +0.074; d = 4 +0.074 / +0.090; d = 8 +0.054 / +0.078. Two to three times the statement at the top
+  (-0.023 / +0.044) and about a tenth of the 0.5-0.8 per token that patient turns of 8-13 tokens need. Closed for this set.
