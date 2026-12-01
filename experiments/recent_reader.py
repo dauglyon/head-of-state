@@ -13,7 +13,8 @@ reader whose record is only the last W tokens has no earlier text to hold it bac
 Combined emission: the normalised geometric mean of a main and a recent reading (product rule, Kirchhoff & Bilmes 1999,
 eq. 1; no parameter), as in the confirmed combination of docs/LOG.md 2026-11-29. Decoded with Viterbi and per-state mean
 run lengths. Tuning documents: doctor-patient test1 31-33 (turns joined), CoAuthor tuning sessions 1-6 (both read by
-experiments/phrasing_study.py).
+experiments/phrasing_study.py), UWB-ATCC tuning recordings 1-40 and SemEval Subtask C tuning texts 1-12 (unread before;
+lengths from their declared parts, experiments/uwb_atcc.py and semeval_c.py).
 """
 import json
 import os
@@ -25,8 +26,14 @@ import numpy as np
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 from common import RUNS  # noqa: E402
-from phrasing_study import PHRASINGS, SETS  # noqa: E402
+from phrasing_study import PHRASINGS, SETS as _SETS  # noqa: E402
 from scored_runs import FROZEN  # noqa: E402
+import semeval_c  # noqa: E402
+import uwb_atcc  # noqa: E402
+
+SETS = dict(_SETS,
+            uwb=(lambda: uwb_atcc.streams("tuning"), uwb_atcc.STATES, [20.7, 17.8]),
+            semeval_c=(lambda: semeval_c.streams("tuning")[:12], semeval_c.STATES, [96.5, 202.1]))
 
 OUT = RUNS / "recent_reader"
 WS = (8, 16, 32)
