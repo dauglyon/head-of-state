@@ -1905,3 +1905,12 @@ given in this repository's layout and reproduce from the same code.
   full pass per position; evidence for patient by true speaker and run length, AUC patient against doctor):
   H2O-Lightning-4B 1-4 tokens AUC 0.30, 5-8 0.51, 17+ 0.93; Qwen3.5-4B (its base, an instruction model) 0.32 / 0.47 /
   0.94. The decision tuning does not cause the inversion on short runs. Qwen3.5-9B next.
+- Capacity probe, continued (`experiments/capacity_probe.py`; positions in test1 31-38, read; AUC patient against doctor
+  positions by length of the true run, 1-4 / 5-8 / 17+ tokens). On 120 common positions: H2O-Lightning-4B 0.24 / 0.44 /
+  0.98, Qwen3.5-4B 0.31 / 0.51 / 0.96, Qwen3.5-9B (bf16, part on the CPU) 0.32 / 0.55 / 0.97. Questions pointing at the
+  newest word, H2O-Lightning-4B, 353 positions: the tool's 0.30 / 0.51 / 0.93; a mark "|" before the newest token, "Who
+  is speaking at the word after the mark | ?" 0.33 / 0.63 / 0.94; before the newest two 0.36 / 0.67 / 0.93; with "The
+  record is a conversation written out with no speaker labels" 0.40 / 0.61 / 0.93; the mark with 3 later tokens shown
+  0.34 / 0.71 / 0.92. Pointing at the word helps on turns of 5-8 tokens (0.51 -> 0.63-0.71) and not on turns of 1-4,
+  which every model and question reads as the speaker around them (a "yes" after "does that hurt", an "okay" after
+  the doctor's explanation). Neither model size up to 9B nor the decision tuning causes it.

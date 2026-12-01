@@ -45,17 +45,27 @@ def positions():
                 n = t - a
                 for b, (lo, hi) in BANDS.items():
                     if lo <= n <= hi:
-                        pools[(gold[a], b)] += [(di, int(ends[u])) for u in range(a, t) if u >= 16]
+                        pools[(gold[a], b)] += [(di, int(ends[u]), int(ends[u - 1]), int(ends[min(u + 3, len(ids) - 1)]))
+                                                for u in range(a, t) if u >= 16]
                 a = t
     rng = random.Random(0)
     out = []
     for (s, b), p in pools.items():
-        for di, end in rng.sample(p, min(PER, len(p))):
-            out.append({"doc": di, "end": end, "state": s, "band": b})
+        for di, end, start, end3 in rng.sample(p, min(PER, len(p))):
+            out.append({"doc": di, "end": end, "start": start, "end3": end3, "state": s, "band": b})
     return docs, out
 
 
-def run(path, offload, label, per):
+QUESTIONS = {   # name: (question, mark this many newest tokens with "|" before them; 0 = no mark)
+    "default": ("Which option do these most recent words belong to?", 0),
+    "mark1": ("Who is speaking at the word after the mark | ?", 1),
+    "mark2": ("Who is speaking in the words after the mark | ?", 2),
+    "said1": ("The record is a conversation written out with no speaker labels. Who said the words after the mark | ?", 1),
+    "ahead3": ("Who is speaking at the word right after the mark | ?", "ahead3"),   # mark before the token, 3 more tokens shown
+}
+
+
+def run(path, offload, label, per, question="default"):
     import torch
     from transformers import AutoModelForCausalLM, AutoTokenizer
     from head_of_state.h2o import TargetedH2OReader
@@ -65,7 +75,8 @@ def run(path, offload, label, per):
     model = AutoModelForCausalLM.from_pretrained(path, dtype=torch.bfloat16, **kw).eval()
     r = TargetedH2OReader(model, tok, aci_bench.STATES, span_kind="tokens", max_span=8, rotations=1, stride=1,
                           persist=3, prior_power=0.0, max_ctx=8192, keep_ctx=2048,
-                          question_text="Which option do these most recent words belong to?")
+                          question_text=QUESTIONS[question][0])
+    mark = QUESTIONS[question][1]
     docs, pos = positions()
     if per < PER:                                  # a subset of the same positions: the first `per` of each class
         seen = {}
@@ -73,9 +84,20 @@ def run(path, offload, label, per):
     OUT.mkdir(parents=True, exist_ok=True)
     rows = []
     for p in pos:
-        stream = tok(docs[p["doc"]]["text"][:p["end"]], add_special_tokens=False)["input_ids"]
-        r.stream = stream
-        span = r._enc(r._span_open()) + r._escape(r._span()) + r._enc(r._span_close())
+        text = docs[p["doc"]]["text"]
+        if mark == "ahead3":
+            stream = tok(text[:p["end3"]], add_special_tokens=False)["input_ids"]
+            r.stream = stream
+            n_after = len(tok(text[p["start"]:p["end3"]], add_special_tokens=False)["input_ids"])
+            quoted = r._span()
+            quoted = quoted[:-n_after] + r._enc(" |") + quoted[-n_after:] if n_after < len(quoted) else quoted
+        else:
+            stream = tok(text[:p["end"]], add_special_tokens=False)["input_ids"]
+            r.stream = stream
+            quoted = r._span()
+        if mark and mark != "ahead3":
+            quoted = quoted[:-mark] + r._enc(" |") + quoted[-mark:]
+        span = r._enc(r._span_open()) + r._escape(quoted) + r._enc(r._span_close())
         ids = r.head_ids + stream + span + r._enc(r._options(0) + r._tail_text)
         with torch.no_grad():
             lg = model(input_ids=torch.tensor([ids], device="cuda"), logits_to_keep=1).logits[0, -1].float()
@@ -111,4 +133,5 @@ if __name__ == "__main__":
     else:
         label = sys.argv[sys.argv.index("--label") + 1] if "--label" in sys.argv else Path(sys.argv[1]).name
         per = int(sys.argv[sys.argv.index("--per") + 1]) if "--per" in sys.argv else PER
-        run(sys.argv[1], "--offload" in sys.argv, label, per)
+        q = sys.argv[sys.argv.index("--question") + 1] if "--question" in sys.argv else "default"
+        run(sys.argv[1], "--offload" in sys.argv, label, per, q)
