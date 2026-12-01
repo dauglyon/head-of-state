@@ -1820,3 +1820,16 @@ given in this repository's layout and reproduce from the same code.
   approved opening and the text before. Evidence for the true speaker, nats per token, patient's / doctor's tokens:
   d = 2 +0.067 / +0.074; d = 4 +0.074 / +0.090; d = 8 +0.054 / +0.078. Two to three times the statement at the top
   (-0.023 / +0.044) and about a tenth of the 0.5-0.8 per token that patient turns of 8-13 tokens need. Closed for this set.
+- Question phrasing, 2026-11-30 (`experiments/phrasing_study.py`; tuning: doctor-patient test1 31-33, 3,767 tokens;
+  CoAuthor tuning sessions 1-6, 2,675 tokens; all seven readers stepped together, about 30 minutes). Evidence for the
+  true state, nats per token, on each state's tokens; Viterbi with per-state mean lengths, token accuracy / mean of the
+  per-state accuracies. Doctor-patient (doctor / patient evidence):
+  P0 current wording +1.69 / +1.68, 0.826 / 0.841; P1 "the last word" +1.27 / +2.21, 0.818 / 0.854; P2 "the last few
+  words of the record" +1.79 / +2.04, 0.854 / 0.872; P3 "the words at the very end" +2.09 / +1.62, 0.902 / 0.891;
+  P4 "the record stops in the middle" +2.02 / +1.55, 0.869 / 0.861; P5 current wording, neutral names s1/s2 +1.62 /
+  +1.63, 0.822 / 0.840; P6 the last 8 tokens quoted after the record +1.98 / +2.02, 0.895 / 0.896. The current wording
+  is last or level-last on all three encounters (mean per-state 0.847 / 0.813 / 0.861; P6 0.855 / 0.903 / 0.921).
+  Neutral names change nothing, so the state names are not what steers the answer. CoAuthor: every phrasing answers
+  "person" throughout (mean per-state 0.500; evidence on the two states equal and opposite, a constant lean).
+  Conclusion: on doctor-patient the wording matters by about 5 points of balanced accuracy; quoting the last words
+  (P6) helps both speakers, while "the very end" (P3) gains mostly on the doctor. To confirm on unread encounters.
