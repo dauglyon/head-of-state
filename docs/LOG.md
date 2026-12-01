@@ -1914,3 +1914,14 @@ given in this repository's layout and reproduce from the same code.
   0.34 / 0.71 / 0.92. Pointing at the word helps on turns of 5-8 tokens (0.51 -> 0.63-0.71) and not on turns of 1-4,
   which every model and question reads as the speaker around them (a "yes" after "does that hurt", an "okay" after
   the doctor's explanation). Neither model size up to 9B nor the decision tuning causes it.
+- Air-traffic radio, descriptions and where the evidence sits (`experiments/uwb_descriptions.py`, UWB tuning 1-40,
+  read). Descriptions: D0 the loader's (actions), D1 the callsign convention (a controller starts with the aircraft's
+  callsign, a pilot ends with it), D2 D1 plus each side's typical phrases. AUC within recordings 0.467 / 0.478 / 0.498;
+  mean of the two speakers' accuracies, lean divided out, 0.493 / 0.520 / 0.506: no description makes the per-token
+  readings separate the speakers. On transmissions of 8+ tokens, the reading at the transmission's last token
+  separates them (AUC pilot against controller 0.661 / 0.769 / 0.805), the reading at its 8th token points the wrong
+  way (0.321 / 0.346 / 0.351): a readback looks like an instruction until the closing callsign, and a controller's
+  opening callsign looks like a pilot's ending. The evidence arrives at the end of a transmission, about the whole of
+  it. A segmental decode scoring each segment by the reading at its last token (/tmp script, geometric durations,
+  segments up to 80 tokens): UWB 0.541 (D0), 0.512 (D2); doctor-patient tuning 0.523 against 0.884 per token: letting
+  the decoder pick which reading counts for a segment rewards ends placed at favourable readings. Not pursued.
