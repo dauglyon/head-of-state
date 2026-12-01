@@ -270,3 +270,14 @@ because on tuning the guide's gain was mostly a shift toward "doctor" (doctor's 
 -> 0.684; short patient runs worse): "the gain is more than a shift toward the commoner speaker", supported only when
 the by-encounter interval of (G) minus (N) in the mean of the two speakers' accuracies lies above zero; if the primary is
 established and R3 is not, the result is reported as more tokens right by answering "doctor" more often.
+
+Question phrasing, confirmation (declared 2026-11-30, before any of these documents was read): ACI-Bench train
+encounters 41-67 (27 two-speaker encounters, turns joined with one space, 35,095 tokens; the per-state lengths come from
+train 1-40). H2O-Lightning-4B, frozen settings, three readers stepped together: P0 the tool's question ("Judge only the
+last few words"); P3 "Which option applies to the words at the very end of the record?"; P6 the last 8 tokens quoted
+after the record, "Which option do these most recent words belong to?". Chosen on test1 31-33 (`experiments/
+phrasing_study.py`). Its analysis, fixed by the second session before any record was read
+(`analysis/registered/k11_confirm_phrasing.py`, sha256 ca5dc0cfb0ec476a; the repository copy is byte-identical):
+primary P6 against P0 on the mean of the two speakers' accuracies, one two-sided sign-flip test at 5% by encounter;
+guards G1, G2 (5% tolerance) and GS (neither speaker more than 0.010 lower); R1 against always "doctor"; R2 by run
+length; R4 short patient runs (1-8 tokens); R5 P6 against P3. Result: established, an improvement (docs/LOG.md).

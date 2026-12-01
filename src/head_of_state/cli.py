@@ -1,8 +1,8 @@
 """Head of State: label every token of a text stream with hidden states defined in plain English.
 
-Default readout ("question"): at every token, as it arrives, the model is asked in a temporary branch after the text
-so far which state description fits the most recent text; the probabilities of the option letters are that token's
-reading. An HMM-like decoder with sticky transitions turns the readings into a live state at every token (forward
+Default readout ("question"): at every token, as it arrives, a temporary branch after the text so far quotes its last
+8 tokens and asks which state description those words belong to; the probabilities of the option letters are that
+token's reading. An HMM-like decoder with sticky transitions turns the readings into a live state at every token (forward
 pass) and settled segments (Viterbi). Nothing waits for a sentence or any other unit to end.
 
 "next-token": the designed emission, the model's prediction of the next token once per state (head_of_state.
@@ -23,7 +23,10 @@ DEFAULT_MODEL = "h2oai/h2o-lightning-4b"
 # The settings every confirmed result used (experiments/scored_runs.py FROZEN): one option ordering, a reading at
 # every token, the cache rebuilt from the last 2,048 tokens when it reaches 8,192.
 QUESTION = dict(rotations=1, stride=1, persist=3, prior_power=0.0, max_ctx=8192, keep_ctx=2048)
-UNIT = "the last few words"
+# The question confirmed on unread doctor-patient encounters (docs/LOG.md 2026-11-30, "Question phrasing,
+# confirmation"): the last 8 tokens quoted after the record, then this question.
+RECENT_TOKENS = 8
+QUESTION_TEXT = "Which option do these most recent words belong to?"
 
 
 def question_readings(reader, ids):
@@ -102,8 +105,9 @@ def main():
 
     pos = np.arange(1, len(ids) + 1)
     if a.readout == "question":
-        from .h2o import H2OReader
-        qr = H2OReader(model, tok, states, unit=UNIT, **QUESTION)
+        from .h2o import TargetedH2OReader
+        qr = TargetedH2OReader(model, tok, states, span_kind="tokens", max_span=RECENT_TOKENS,
+                               question_text=QUESTION_TEXT, **QUESTION)
         if len(qr.head_ids) + len(ids) + 512 < QUESTION["max_ctx"]:
             (e,) = batched_readings([qr], ids, model)          # one forward pass per token
         else:                                                   # longer than the cache: re-anchoring reader

@@ -25,8 +25,8 @@ the method reads.
 
 1. An open-weights language model (H2O-Lightning-4B, a Qwen3.5-4B fine-tuned to answer choice questions) reads the
    text once, token by token as it arrives, and keeps it in its cache.
-2. At every token, in a temporary branch after the text so far, the model is asked "Which state is the most recent
-   part of the record in? Judge only the last few words, not the record as a whole.", with the state descriptions as
+2. At every token, in a temporary branch after the text so far, the last 8 tokens are quoted again as "most recent
+   text" and the model is asked "Which option do these most recent words belong to?", with the state descriptions as
    lettered options. The probabilities it gives the letters are that token's reading. The branch is then removed, so
    the cache holds only a fixed instruction and the text.
 3. A decoder with sticky transitions, set from a declared typical segment length, gives a live state at every token
@@ -35,7 +35,8 @@ the method reads.
 
 One forward pass per token: 68 ms per token with four states and 111 ms with ten on an RTX 3060, with the convolution
 kernel below. Token accuracy of this method on documents it had not seen, scored as the baseline of comparisons
-fixed beforehand (`docs/TEST_SUITE.md`), with the question's earlier wording ("the last few sentences"):
+fixed beforehand (`docs/TEST_SUITE.md`), with the question's earliest form (no quoted words; "Judge only the last few
+sentences"). These sets change state at sentence or article starts, so they do not test a change inside a sentence:
 
 | Documents | Token accuracy |
 |---|---|
@@ -44,12 +45,24 @@ fixed beforehand (`docs/TEST_SUITE.md`), with the question's earlier wording ("t
 | Whole WikiSection disease articles (12) | 0.748 |
 | Abstracts rebuilt from sentences of other abstracts (40) | 0.753 |
 
-With "the last few words", on the two token-level sets read so far (tuning documents, not a confirmation): doctor-patient
-conversations with the turns joined, 0.785 against 0.734 for always "doctor", 77 of 355 speaker changes found;
-CoAuthor sessions (who wrote each word, the person or GPT-3), 0.721 against 0.72 for always "person": the question
-cannot see authorship.
+On sets where the state can change at any token. Doctor-patient conversations with the speaker turns joined into one
+stream (ACI-Bench train 41-67, 27 encounters never read before, 35,095 tokens, 1,203 speaker changes; comparison fixed
+beforehand):
 
-**Limits.** The reading trails a switch, because the text before it is still in the cache: on news the reader gives
+| Question | Doctor's tokens right | Patient's tokens right | Mean of the two | All tokens | Changes found within 16 tokens | False changes |
+|---|---|---|---|---|---|---|
+| Always "doctor" | 1.000 | 0.000 | 0.500 | 0.725 | 0 | 0 |
+| Earlier: "Judge only the last few words" | 0.782 | 0.689 | 0.735 | 0.756 | 262 | 38 |
+| Now: the last 8 tokens quoted | 0.836 | 0.692 | 0.764 | 0.797 | 559 | 57 |
+
+The gain in the mean of the two speakers' accuracies is +2.9 points (95% interval +0.6 to +5.2, 21 of 27 encounters
+better), with neither speaker's accuracy lower. Patient turns of 1-8 tokens are still mostly missed (0.50 of their
+tokens right; 0.30 for turns of 1-4 tokens). On CoAuthor sessions (who wrote each word, the person or GPT-3; tuning
+documents only) the question answers "person" throughout, under every wording tried: it cannot see authorship.
+
+**Limits.** Runs of a few tokens are missed: a run is labelled only when its summed evidence exceeds what the sticky
+transitions require, about 6 nats, and on doctor-patient the readings give about 1.0 (patient) to 1.7 (doctor) nats
+per token for the true speaker; patient turns of 1-4 tokens get 0.30 of their tokens right, 5-8 tokens 0.65. Authorship (person or language model) is not visible to the question. The reading trails a switch, because the text before it is still in the cache: on news the reader gives
 the new state about 0.3 of its probability in the first 8 tokens after a switch and about 0.6 at 32-63 tokens, so
 switches are noticed late and settled a little late. The reader keeps the whole text so far (up to 8,192 tokens),
 which helps where earlier text identifies the state and holds the reading back after a switch. Related states whose
@@ -60,9 +73,10 @@ restarted at sentence starts, scored 1.4-5.9 points higher on the same kinds of 
 boundaries, which a stream only knows once the sentence has ended, and on test sets whose states changed at sentence
 starts; they are recorded in `docs/LOG.md` and are not part of the tool.
 
-**In progress.** Catching switches sooner at the token level with at most two readers: a second reader that reads only
-the last few tokens, the main reader on a bounded recent window, a decoder that allows for how the reading trails a
-switch, and directions read from the main reader's own activations (fitted to its own answers, no labels). The design
+**In progress.** Short runs, with at most two readers: a second reader whose prompt holds only the last 8-32 tokens,
+combined with the main reader by the product rule. Two more test sets with changes inside sentences: air-traffic radio
+transcripts (controller or pilot per word, UWB-ATCC) and human text continued by a language model (SemEval-2024 Task 8
+Subtask C). The design
 the project is working towards reads the model's prediction of the next token once per state instead of asking a
 question; it points the right way but is too weak to place switches.
 

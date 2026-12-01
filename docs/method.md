@@ -18,9 +18,12 @@ almost all of its switches at sentence starts (508 of 520).
 
 1. **Main reader.** The text sits in the user turn of the model's chat format after a fixed instruction ("You are a
    decision engine ... record: "). Each text token is fed once and stays in the key/value cache. At every token a
-   temporary branch appends the question "Which state is the most recent part of the record in? Judge only the
-   last few sentences, not the record as a whole.", the options (one line per state, letter, name and description)
-   and "Answer:". The probabilities of the option letters, at the model's own choice temperature 0.75, are that
+   temporary branch appends the last 8 tokens again under "most recent text:", the question "Which option do these
+   most recent words belong to?", the options (one line per state, letter, name and description) and "Answer:"
+   (`TargetedH2OReader`, `span_kind="tokens"`). Until 2026-11-30 the branch held only the question "Which state is the
+   most recent part of the record in? Judge only the last few sentences (later: words), not the record as a whole.";
+   quoting the words was confirmed on 27 unread doctor-patient encounters (docs/LOG.md, "Question phrasing,
+   confirmation"). The steps below were confirmed with the earlier question. The probabilities of the option letters, at the model's own choice temperature 0.75, are that
    token's reading, P(state | text so far). The branch is then removed: attention layers drop its keys and values,
    and the Gated DeltaNet layers' running states, which a branch overwrites in place, are copied before and
    restored after.

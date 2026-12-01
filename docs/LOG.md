@@ -1833,3 +1833,18 @@ given in this repository's layout and reproduce from the same code.
   "person" throughout (mean per-state 0.500; evidence on the two states equal and opposite, a constant lean).
   Conclusion: on doctor-patient the wording matters by about 5 points of balanced accuracy; quoting the last words
   (P6) helps both speakers, while "the very end" (P3) gains mostly on the doctor. To confirm on unread encounters.
+- Question phrasing, confirmation (k11; `experiments/confirm_phrasing.py`, analysis fixed beforehand by the second
+  session, sha256 ca5dc0cf...; ACI-Bench train 41-67, 27 encounters never read, 35,095 tokens, 1,203 speaker changes).
+  Mean of the two speakers' accuracies (doctor's / patient's) · token accuracy · changes found within 16 · false:
+  always "doctor" 0.500 · 0.725; P0 the tool's question 0.735 (0.782 / 0.689) · 0.756 · 262 · 38; P3 "the words at the
+  very end" 0.748 (0.860 / 0.635) · 0.799 · 440 · 45; P6 the last 8 tokens quoted 0.764 (0.836 / 0.692) · 0.797 · 559 ·
+  57. Primary, P6 against P0: +0.029 [+0.006, +0.052], sign-flip p 0.030, 21 encounters better and 6 worse; doctor's
+  tokens +0.054, patient's +0.004 [-0.038, +0.050]; changes found 262 -> 559 (324 gained, 27 lost); false changes 38 ->
+  57 (within the 5% tolerance); neither speaker lower: established, an improvement. P6 against P3 +0.017, p 0.003. P3
+  against P0 not established, and the patient's tokens fall 0.689 -> 0.635: more "doctor", as guide B did. Not shown: a
+  gain on patient turns of 1-8 tokens (0.466 -> 0.502, interval [-0.014, +0.093]; 1-4 tokens 0.35 -> 0.30, 5-8 0.55 ->
+  0.65). Evidence for the true speaker, nats per token, doctor's / patient's: P0 +1.43 / +0.79, P6 +1.72 / +0.97. Runs
+  whose summed evidence exceeded what the transitions require were labelled 626 of 630 times (P6). On this set the old
+  question does not clearly beat always "doctor" on token accuracy (+0.031 [-0.009, +0.065]); P6 does (+0.071).
+  Conclusion: the tool now quotes the last 8 tokens and asks "Which option do these most recent words belong to?"
+  (`cli.py`, TargetedH2OReader with span_kind "tokens"); README and docs/method.md updated. Short turns remain the gap.
