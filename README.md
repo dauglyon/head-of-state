@@ -33,7 +33,7 @@ the method reads.
    and, once the text is read, settled segments (the Viterbi path). A switch may start at any token, and nothing waits
    for a sentence or any other unit to end.
 
-One forward pass per token: 68 ms per token with four states and 111 ms with ten on an RTX 3060, with the convolution
+One forward pass per token: 63 ms per token with four states and 147 ms with ten on an RTX 3060, with the convolution
 kernel below. Token accuracy of this method on documents it had not seen, scored as the baseline of comparisons
 fixed beforehand (`docs/TEST_SUITE.md`), with the question's earliest form (no quoted words; "Judge only the last few
 sentences"). These sets change state at sentence or article starts, so they do not test a change inside a sentence:

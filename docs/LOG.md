@@ -1848,3 +1848,7 @@ given in this repository's layout and reproduce from the same code.
   question does not clearly beat always "doctor" on token accuracy (+0.031 [-0.009, +0.065]); P6 does (+0.071).
   Conclusion: the tool now quotes the last 8 tokens and asks "Which option do these most recent words belong to?"
   (`cli.py`, TargetedH2OReader with span_kind "tokens"); README and docs/method.md updated. Short turns remain the gap.
+- The tool with the quoted last 8 tokens: demo settled 0.898, live 0.869 (old question 0.882 / 0.841). Speed, one reader,
+  400 tokens of a doctor-patient encounter after 20 warm-up tokens (/tmp script, step_fused): 4 states 63 ms per token
+  (old question 62), 10 states with one-line descriptions 147 ms (old 147); the README's earlier 111 ms for ten states
+  was measured with shorter descriptions.
