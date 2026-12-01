@@ -1867,3 +1867,15 @@ given in this repository's layout and reproduce from the same code.
   Conclusion: a reader's constant lean, not missing evidence, hides what it reads on Subtask C; on UWB-ATCC the
   question reads nothing. Confirmation of the lean division and the combination on unread UWB and Subtask C documents
   next (`experiments/confirm_new_sets.py`, leans frozen from these tuning records).
+- Why short turns are missed (CPU, read records: k11's 27 encounters and the tuning encounters test1 31-33). Evidence
+  for the true speaker, nats per token, by length of the true run, patient's / doctor's runs: the tool's reader (P6)
+  1-4 tokens -0.52 / -1.36, 5-8 +1.58 / -0.34, 9-16 +1.58 / +0.26, 17+ +2.26 / +2.12; every wording tried and the
+  recent-words readers have the same shape (the recent-words reader is positive on short patient runs and negative on
+  every doctor run, a lean). A reading names who has been talking over the recent stretch, so a turn shorter than about
+  8 tokens reads as its surroundings, for either speaker; no decoder recovers evidence of the wrong sign. Checked on
+  k11's records: taking each reading 2-12 tokens later does not turn the sign on 1-4-token patient turns (-0.20 at
+  best); a two-geometric turn-length mixture per state, fitted on train 1-40, instead of one mean length, changes
+  nothing (mean of the two 0.764 -> 0.766, short patient turns 0.30 -> 0.29). Using the reading 2 tokens later raises
+  the mean of the two to 0.783 (the readings trail by about two tokens) but leaves short turns where they were. Next:
+  a second reader asking whether the speaker changed at a marked word (`experiments/change_reader.py`), decoded as
+  evidence on the transition.
