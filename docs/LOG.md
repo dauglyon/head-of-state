@@ -1852,3 +1852,18 @@ given in this repository's layout and reproduce from the same code.
   400 tokens of a doctor-patient encounter after 20 warm-up tokens (/tmp script, step_fused): 4 states 63 ms per token
   (old question 62), 10 states with one-line descriptions 147 ms (old 147); the README's earlier 111 ms for ten states
   was measured with shorter descriptions.
+- A reader of only the last W tokens, alone and combined with the main reader (`experiments/recent_reader.py`, tuning:
+  doctor-patient test1 31-33, CoAuthor 1-6, UWB-ATCC tuning 1-40, Subtask C tuning 1-12). Doctor-patient (doctor's /
+  patient's tokens right, patient turns of 1-4 tokens right): M6 (the tool) 0.893 / 0.899, 0.24; R8 alone 0.373 /
+  0.983, 0.79; product rule M6 x R8 0.794 / 0.939, 0.48. The recent reader sees short patient turns but leans to
+  "patient" (mean reading 0.65 against M6's 0.36), and the product trades doctor's tokens for patient's (mean of the
+  two 0.896 -> 0.866). Dividing each reader's readings by its own mean reading on the pool (its implied prior, no labels;
+  Saerens et al. 2002; the decoder's emission becomes a scaled likelihood as in hybrid HMM decoders, Bourlard & Morgan
+  1994; /tmp script, in sample): M6 / lean 0.848 / 0.919; M6 x R8 / leans 0.808 / 0.941, patient turns of 1-8 tokens
+  0.55 -> 0.72, mean of the two 0.875. UWB-ATCC: no reader separates controller from pilot (median per-recording AUC of
+  the evidence 0.43-0.51; mean of the two 0.47-0.55 with or without leans). Subtask C: every reader answers "model"
+  throughout (mean reading 0.86-0.88), but M6's evidence ranks the tokens (per-text AUC 0.693); with the lean divided
+  out, mean of the two 0.656 (M6) and 0.669 (M6 x R8), against 0.500. CoAuthor: no ranking (AUC 0.45-0.52).
+  Conclusion: a reader's constant lean, not missing evidence, hides what it reads on Subtask C; on UWB-ATCC the
+  question reads nothing. Confirmation of the lean division and the combination on unread UWB and Subtask C documents
+  next (`experiments/confirm_new_sets.py`, leans frozen from these tuning records).
