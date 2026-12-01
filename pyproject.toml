@@ -43,3 +43,9 @@ no-build-isolation-package = ["causal-conv1d"]
 name = "pytorch-cu128"
 url = "https://download.pytorch.org/whl/cu128"
 explicit = true
+
+[dependency-groups]
+dev = [
+    "pandas>=3.1.2",
+    "pyarrow>=26.0.1",
+]
